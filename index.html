@@ -1,0 +1,3286 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador de Investimentos — Leigos &amp; Experiente</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #526071;
+      --accent: #334155;
+      --accent-strong: #0f172a;
+      --accent-ink: #ffffff;
+      --primary: #1e293b;
+      --primary-ink: #ffffff;
+      --line-total: #0f172a;
+      --line-fundos: #475569;
+      --line-cdb: #64748b;
+      --line-inv: #2563eb;
+      --line-div: #b45309;
+      --area-total: rgba(15, 23, 42, 0.07);
+      --danger: #b91c1c;
+      --chip-bg: rgba(15, 23, 42, 0.04);
+      --chip-border: rgba(15, 23, 42, 0.14);
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
+
+    html[data-theme="dark"] {
+      --bg: #0b0f17;
+      --surface: #111827;
+      --card: #131b2e;
+      --border: #263248;
+      --text: #e6edf7;
+      --muted: #93a3b8;
+      --accent: #64748b;
+      --accent-strong: #cbd5e1;
+      --accent-ink: #0b0f17;
+      --primary: #3b82f6;
+      --primary-ink: #f8fafc;
+      --line-total: #e2e8f0;
+      --line-fundos: #64748b;
+      --line-cdb: #94a3b8;
+      --line-inv: #3b82f6;
+      --line-div: #d97706;
+      --area-total: rgba(226, 232, 240, 0.08);
+      --danger: #dc2626;
+      --chip-bg: rgba(148, 163, 184, 0.08);
+      --chip-border: rgba(148, 163, 184, 0.24);
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    }
+
+    * { box-sizing: border-box; font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    body {
+      margin: 0;
+      padding: 24px 18px 48px;
+      background: var(--bg);
+      color: var(--text);
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .shell { max-width: 1180px; margin: 0 auto; }
+
+    .app-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+    }
+    .brand-title { margin: 0; font-size: 1.2rem; font-weight: 600; letter-spacing: -0.02em; }
+    .brand-sub { margin: 2px 0 0; font-size: 0.84rem; color: var(--muted); }
+
+    .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .seg {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 2px;
+    }
+    .seg button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .seg button.active { background: var(--primary); color: var(--primary-ink); }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* Modo Leigos */
+    #viewLeigos .wrap { max-width: 920px; margin: 0 auto; }
+    #viewLeigos .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+    #viewLeigos .card h2 { margin: 0 0 6px; font-size: 1.05rem; font-weight: 600; }
+    #viewLeigos .helper { margin: 0 0 14px; color: var(--muted); font-size: 0.86rem; line-height: 1.45; }
+    #viewLeigos .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    #viewLeigos .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    @media (max-width: 720px) { #viewLeigos .grid-3, #viewLeigos .grid-2 { grid-template-columns: 1fr; } }
+    #viewLeigos label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 5px; font-weight: 500; }
+    #viewLeigos input, #viewLeigos select {
+      width: 100%;
+      padding: 10px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.94rem;
+      outline: none;
+    }
+    #viewLeigos input:focus, #viewLeigos select:focus { border-color: var(--accent-strong); }
+    .prazo-leigos { display: flex; gap: 6px; align-items: stretch; }
+    .prazo-leigos input { flex: 1 1 auto; min-width: 0; }
+    .prazo-leigos select { width: 108px; flex: 0 0 108px; }
+    #viewLeigos .mini-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+    #viewLeigos .mini-chip {
+      border: 1px solid var(--chip-border);
+      background: var(--chip-bg);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    #viewLeigos .mini-chip.active { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
+    #viewLeigos .sub-box {
+      margin-top: 10px;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+    }
+    #viewLeigos .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    #viewLeigos .preset-btn {
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--chip-border);
+      background: var(--chip-bg);
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    #viewLeigos .preset-btn.active { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
+    #viewLeigos .check { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 0.88rem; cursor: pointer; }
+    #viewLeigos .check input { width: auto; transform: scale(1.15); cursor: pointer; }
+    #viewLeigos .links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    #viewLeigos .link-chip {
+      text-decoration: none;
+      color: var(--text);
+      background: var(--chip-bg);
+      border: 1px solid var(--chip-border);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 500;
+    }
+    #viewLeigos .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px; }
+    @media (max-width: 720px) { #viewLeigos .kpis { grid-template-columns: 1fr; } }
+    #viewLeigos .kpi { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+    #viewLeigos .kpi span { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
+    #viewLeigos .kpi strong { font-size: 1.28rem; font-weight: 600; }
+    #viewLeigos .chart-box { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+    #viewLeigos .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 0.8rem; color: var(--muted); margin-bottom: 8px; }
+    #viewLeigos .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+    #viewLeigos svg { width: 100%; height: 240px; display: block; }
+    #viewLeigos .glossary { margin: 0; padding-left: 18px; color: var(--muted); font-size: 0.86rem; line-height: 1.65; }
+    #viewLeigos .glossary strong { color: var(--text); }
+
+    /* Modo Experiente */
+    #viewExperiente .container { width: 100%; max-width: 1180px; }
+    #viewExperiente .guide-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-bottom: 16px;
+      font-size: 0.86rem;
+      line-height: 1.6;
+      color: var(--muted);
+      box-shadow: var(--shadow);
+    }
+    #viewExperiente .guide-bar strong { color: var(--text); font-weight: 600; }
+    #viewExperiente .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    @media (max-width: 820px) { #viewExperiente .grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 520px) { #viewExperiente .grid { grid-template-columns: 1fr; } }
+    #viewExperiente .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+    #viewExperiente .card h2 {
+      margin: 0 0 14px;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    #viewExperiente label { display: block; font-size: 0.76rem; color: var(--muted); margin-bottom: 5px; font-weight: 500; }
+    #viewExperiente .hint { display: block; font-size: 0.69rem; color: var(--muted); opacity: 0.8; margin-top: 4px; }
+    #viewExperiente input, #viewExperiente select {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.88rem;
+      outline: none;
+    }
+    #viewExperiente input:focus, #viewExperiente select:focus { border-color: var(--accent-strong); }
+    #viewExperiente input:disabled { opacity: 0.6; cursor: not-allowed; }
+    #viewExperiente input[type="checkbox"] { width: auto; accent-color: var(--primary); transform: scale(1.1); cursor: pointer; }
+    #viewExperiente .prazo-wrap { display: flex; gap: 6px; align-items: stretch; }
+    #viewExperiente .prazo-wrap input { flex: 1 1 auto; min-width: 0; }
+    #viewExperiente .prazo-wrap select { width: 104px; flex: 0 0 104px; }
+    #viewExperiente .mode-switch { display: flex; gap: 6px; flex-wrap: wrap; }
+    #viewExperiente .mode-btn {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+    #viewExperiente .mode-btn.active { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
+    #viewExperiente .toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 14px;
+      padding: 11px 14px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-size: 0.88rem;
+    }
+    #viewExperiente .asset-card, #viewExperiente .cdb-card, #viewExperiente .fundo-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 10px;
+      display: grid;
+      gap: 10px;
+      align-items: start;
+    }
+    #viewExperiente .asset-card { grid-template-columns: 1.5fr 1fr 1fr 1.25fr 1.25fr 1fr auto; }
+    #viewExperiente .cdb-card { grid-template-columns: 1.5fr 1fr 1.1fr 1.1fr 1.1fr 1fr auto; }
+    #viewExperiente .fundo-card { grid-template-columns: 1.6fr 1fr 1fr 1fr 1fr 1fr auto; }
+    @media (max-width: 1020px) { #viewExperiente .asset-card, #viewExperiente .cdb-card, #viewExperiente .fundo-card { grid-template-columns: 1fr 1fr 1fr; } }
+    @media (max-width: 560px) { #viewExperiente .asset-card, #viewExperiente .cdb-card, #viewExperiente .fundo-card { grid-template-columns: 1fr 1fr; } }
+    #viewExperiente button { padding: 9px 14px; border-radius: 8px; border: 1px solid transparent; cursor: pointer; font-weight: 500; font-size: 0.88rem; }
+    #viewExperiente .btn-add, #viewExperiente .btn-add-cdb, #viewExperiente .btn-add-fundo { background: var(--surface); color: var(--text); border-color: var(--border); margin-top: 4px; }
+    #viewExperiente .btn-del { background: transparent; color: var(--danger); border: 1px solid var(--border); padding: 8px 10px; margin-top: 20px; }
+    #viewExperiente .btn-calc { background: var(--primary); color: var(--primary-ink); width: 100%; padding: 12px; font-size: 0.95rem; margin-top: 12px; }
+    #viewExperiente .empty-msg { padding: 16px; border: 1px dashed var(--border); border-radius: 10px; color: var(--muted); font-size: 0.86rem; text-align: center; margin-bottom: 10px; }
+    #viewExperiente .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+    @media (max-width: 820px) { #viewExperiente .kpis { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 500px) { #viewExperiente .kpis { grid-template-columns: 1fr; } }
+    #viewExperiente .kpi { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+    #viewExperiente .kpi span { display: block; color: var(--muted); font-size: 0.76rem; margin-bottom: 5px; }
+    #viewExperiente .kpi strong { font-size: 1.18rem; font-weight: 600; }
+    #viewExperiente .chart-box { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+    #viewExperiente .chart-legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 0.8rem; color: var(--muted); margin-bottom: 10px; }
+    #viewExperiente .legend-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+    #viewExperiente svg { width: 100%; height: 280px; display: block; }
+    #viewExperiente .table-wrap { overflow-x: auto; }
+    #viewExperiente table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    #viewExperiente th, #viewExperiente td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    #viewExperiente th { color: var(--muted); font-weight: 500; }
+    #viewExperiente .note { color: var(--muted); font-size: 0.8rem; margin-top: 10px; line-height: 1.45; }
+    #viewExperiente .sources-row { display: flex; flex-wrap: wrap; gap: 7px; margin: 8px 0 10px; }
+    #viewExperiente .src-link { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 500; text-decoration: none; color: var(--text); background: var(--chip-bg); border: 1px solid var(--chip-border); }
+    #viewExperiente .src-link:hover { border-color: var(--accent-strong); }
+    #viewExperiente .section-sources { margin: -4px 0 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 7px; font-size: 0.78rem; color: var(--muted); }
+    #viewExperiente .badge-cdb, #viewExperiente .badge-rv, #viewExperiente .badge-fundo { display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--chip-bg); border: 1px solid var(--chip-border); color: var(--text); font-size: 0.72rem; font-weight: 500; }
+  
+    .lab-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-top: 16px;
+      box-shadow: var(--shadow);
+    }
+    .lab-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .lab-head h2 { margin: 0; font-size: 1.05rem; font-weight: 600; }
+    .lab-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .lab-tab {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .lab-tab.active { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
+    .lab-panel { display: none; }
+    .lab-panel.active { display: block; }
+    .lab-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .lab-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .lab-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    @media (max-width: 900px) { .lab-grid-4, .lab-grid-3 { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 560px) { .lab-grid-4, .lab-grid-3, .lab-grid-2 { grid-template-columns: 1fr; } }
+    .lab-card label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; font-weight: 500; }
+    .lab-card input, .lab-card select, .lab-card textarea {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.88rem;
+      outline: none;
+    }
+    .lab-card textarea { min-height: 92px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; }
+    .lab-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .lab-btn {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 0.83rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .lab-btn.primary { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
+    .lab-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 12px 0; }
+    @media (max-width: 720px) { .lab-kpis { grid-template-columns: 1fr 1fr; } }
+    .lab-kpi { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+    .lab-kpi span { display: block; font-size: 0.75rem; color: var(--muted); margin-bottom: 3px; }
+    .lab-kpi strong { font-size: 1.08rem; font-weight: 600; }
+    .lab-alerts { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .lab-alert {
+      font-size: 0.82rem;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+    }
+    .lab-alert.warn { border-color: #d97706; }
+    .lab-svg { width: 100%; height: 230px; display: block; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 8px; }
+    .lab-table { width: 100%; border-collapse: collapse; font-size: 0.83rem; margin-top: 10px; }
+    .lab-table th, .lab-table td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); }
+    .lab-table th { color: var(--muted); font-weight: 500; }
+    .lab-status { font-size: 0.78rem; color: var(--muted); }
+    #viewFinancas .wrap { max-width: 1060px; margin: 0 auto; }
+    #viewFinancas .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+    #viewFinancas .card h2 { margin: 0 0 6px; font-size: 1.05rem; font-weight: 600; }
+    #viewFinancas .helper { margin: 0 0 14px; color: var(--muted); font-size: 0.86rem; line-height: 1.45; }
+    #viewFinancas .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    #viewFinancas .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    #viewFinancas .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    @media (max-width: 860px) { #viewFinancas .grid-4, #viewFinancas .grid-3 { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 560px) { #viewFinancas .grid-4, #viewFinancas .grid-3, #viewFinancas .grid-2 { grid-template-columns: 1fr; } }
+    #viewFinancas label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 5px; font-weight: 500; }
+    #viewFinancas input, #viewFinancas select {
+      width: 100%;
+      padding: 10px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.92rem;
+      outline: none;
+    }
+    #viewFinancas .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
+    @media (max-width: 860px) { #viewFinancas .kpis { grid-template-columns: 1fr 1fr; } }
+    #viewFinancas .kpi { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+    #viewFinancas .kpi span { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
+    #viewFinancas .kpi strong { font-size: 1.2rem; font-weight: 600; }
+    #viewFinancas .chart-box { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+    #viewFinancas svg { width: 100%; height: 220px; display: block; }
+    #viewFinancas .plan-list { margin: 10px 0 0; padding-left: 18px; color: var(--text); font-size: 0.88rem; line-height: 1.65; }
+    #viewFinancas .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    #viewFinancas .btn-fin {
+      border: 1px solid var(--border);
+      background: var(--primary);
+      color: var(--primary-ink);
+      padding: 9px 14px;
+      border-radius: 9px;
+      font-size: 0.84rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    #viewFinancas .btn-fin.sec { background: var(--bg); color: var(--text); }
+
+  
+    #viewFinancas .sheet-toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:12px; }
+    #viewFinancas .sheet-wrap { overflow-x:auto; border:1px solid var(--border); border-radius:12px; background:var(--bg); }
+    #viewFinancas table.sheet-table { width:100%; border-collapse:collapse; font-size:0.86rem; min-width:760px; }
+    #viewFinancas table.sheet-table th { text-align:left; padding:10px 8px; border-bottom:1px solid var(--border); color:var(--muted); font-weight:600; background:var(--surface); }
+    #viewFinancas table.sheet-table td { padding:6px; border-bottom:1px solid var(--border); vertical-align:middle; }
+    #viewFinancas table.sheet-table input, #viewFinancas table.sheet-table select { padding:7px 8px; font-size:0.85rem; border-radius:7px; }
+    #viewFinancas .pill-tipo { display:inline-block; padding:2px 8px; border-radius:999px; font-size:0.74rem; font-weight:600; border:1px solid var(--border); }
+    #viewFinancas .pill-tipo.receita { color:#15803d; border-color:rgba(21,128,61,0.35); background:rgba(21,128,61,0.08); }
+    #viewFinancas .pill-tipo.fixo { color:#334155; border-color:rgba(51,65,85,0.35); background:rgba(51,65,85,0.08); }
+    #viewFinancas .pill-tipo.variavel { color:#b45309; border-color:rgba(180,83,9,0.35); background:rgba(180,83,9,0.08); }
+    #viewFinancas .pill-tipo.divida { color:#b91c1c; border-color:rgba(185,28,28,0.35); background:rgba(185,28,28,0.08); }
+    #viewFinancas .btn-mini { padding:6px 9px; border-radius:7px; border:1px solid var(--border); background:var(--surface); color:var(--danger); cursor:pointer; font-size:0.82rem; }
+    #viewFinancas .cat-bars { display:flex; flex-direction:column; gap:8px; margin-top:10px; }
+    #viewFinancas .cat-row { display:grid; grid-template-columns:130px 1fr 110px; gap:10px; align-items:center; font-size:0.82rem; }
+    #viewFinancas .cat-track { height:10px; border-radius:999px; background:var(--border); overflow:hidden; }
+    #viewFinancas .cat-fill { height:100%; background:var(--primary); border-radius:999px; }
+
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="app-header">
+      <div>
+        <h1 class="brand-title">Simulador de Investimentos</h1>
+        <p class="brand-sub" id="modoSubtitulo">Modo Leigos — simples, direto e com opção de anos ou meses.</p>
+      </div>
+      <div class="controls">
+        <div class="seg" role="group" aria-label="Modo do simulador">
+          <button id="tabLeigos" class="active" onclick="setModoApp('leigos')">Para leigos</button>
+          <button id="tabExperiente" onclick="setModoApp('experiente')">Experiente</button>
+          <button id="tabFinancas" onclick="setModoApp('financas')">Minhas Finanças</button>
+        </div>
+        <div class="seg" role="group" aria-label="Tema da interface">
+          <button id="hdrLight" class="active" onclick="setTemaGlobal('light')">Claro</button>
+          <button id="hdrDark" onclick="setTemaGlobal('dark')">Escuro</button>
+        </div>
+      </div>
+    </header>
+
+    <section id="viewLeigos" class="view active">
+      <div class="wrap">
+        <div class="card">
+          <h2>1. Seus números</h2>
+          <p class="helper">Preencha quanto você tem hoje, quanto guarda por mês e o prazo em <strong>anos</strong> ou <strong>meses</strong>.</p>
+          <div class="grid-3">
+            <div>
+              <label for="lInicial">Tenho guardado hoje (R$)</label>
+              <input id="lInicial" type="number" value="1000" min="0" step="100" oninput="calcularLeigos()" />
+            </div>
+            <div>
+              <label for="lMensal">Consigo guardar por mês (R$)</label>
+              <input id="lMensal" type="number" value="500" min="0" step="50" oninput="calcularLeigos()" />
+            </div>
+            <div>
+              <label for="lPrazoValor">Prazo</label>
+              <div class="prazo-leigos">
+                <input id="lPrazoValor" type="number" value="10" min="1" max="600" step="1" oninput="calcularLeigos()" />
+                <select id="lPrazoUnidade" onchange="ajustarUnidadeLeigos()">
+                  <option value="anos" selected>Anos</option>
+                  <option value="meses">Meses</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>2. Rentabilidade e opções rápidas</h2>
+          <p class="helper">Digite um percentual direto ou use uma opção rápida de <strong>CDB</strong> ou <strong>FIIs</strong>.</p>
+          <div class="grid-2">
+            <div>
+              <label for="lTaxa">Rentabilidade (%)</label>
+              <input id="lTaxa" type="number" value="10" min="0" max="100" step="0.1" oninput="calcularLeigos()" />
+            </div>
+            <div>
+              <label for="lPeriodoTaxa">Período da rentabilidade</label>
+              <select id="lPeriodoTaxa" onchange="calcularLeigos()">
+                <option value="anual" selected>Ao ano (a.a.)</option>
+                <option value="mensal">Ao mês (a.m.)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="sub-box">
+            <label style="margin-bottom: 6px;">Opções de CDB (base no CDI de referência)</label>
+            <div class="grid-2" style="margin-bottom: 8px;">
+              <div>
+                <label for="lCdiRef">CDI de referência (% a.a.)</label>
+                <input id="lCdiRef" type="number" value="10.65" min="0" max="50" step="0.05" oninput="aplicarCdbSelecionado()" />
+              </div>
+              <div style="display:flex; align-items:flex-end;">
+                <span class="helper" id="lCdbResumo" style="margin:0; padding-bottom:8px;">Selecione 100%, 110% ou 120% do CDI.</span>
+              </div>
+            </div>
+            <div class="mini-chips">
+              <button type="button" class="mini-chip" data-cdb="100" onclick="escolherCdbLeigos(100, this)">CDB 100% CDI</button>
+              <button type="button" class="mini-chip" data-cdb="110" onclick="escolherCdbLeigos(110, this)">CDB 110% CDI</button>
+              <button type="button" class="mini-chip" data-cdb="120" onclick="escolherCdbLeigos(120, this)">CDB 120% CDI</button>
+            </div>
+          </div>
+
+          <div class="sub-box">
+            <label style="margin-bottom: 6px;">Opções de FIIs (dividend yield anual estimado)</label>
+            <div class="mini-chips">
+              <button type="button" class="mini-chip" data-fii="9" onclick="escolherFiiLeigos(9, this)">FIIs Papel (~9% a.a.)</button>
+              <button type="button" class="mini-chip" data-fii="10.5" onclick="escolherFiiLeigos(10.5, this)">FIIs Tijolo (~10,5% a.a.)</button>
+              <button type="button" class="mini-chip" data-fii="12" onclick="escolherFiiLeigos(12, this)">FIIs High Yield (~12% a.a.)</button>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-top: 12px;">
+            <div>
+              <label for="lInflacao">Inflação estimada (% a.a. — poder de compra)</label>
+              <input id="lInflacao" type="number" value="4.5" min="0" max="50" step="0.1" oninput="calcularLeigos()" />
+            </div>
+            <div style="display: flex; align-items: flex-end;">
+              <label class="check" style="margin-top: 0; padding-bottom: 8px;">
+                <input id="lReinvestir" type="checkbox" checked onchange="calcularLeigos()" />
+                <span>Reinvestir ganhos</span>
+              </label>
+            </div>
+          </div>
+          <label class="check" style="margin-top: 10px;">
+            <input id="lVincularFinancas" type="checkbox" checked onchange="toggleVincularFinancas('leigos')" />
+            <span>Manter <strong>Minhas Finanças</strong> aplicada em tempo real neste modo (reserva como inicial e aporte sugerido como mensal)</span>
+          </label>
+          <p class="helper" id="lSyncStatus" style="margin:6px 0 0; font-size:0.78rem;">Sincronizado com Minhas Finanças.</p>
+          <div class="grid-2" style="margin-top: 12px; display:none;">
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>3. Resumo do futuro</h2>
+          <div class="kpis">
+            <div class="kpi">
+              <span>Saiu do seu bolso</span>
+              <strong id="lKpiBolso">R$ 0,00</strong>
+            </div>
+            <div class="kpi">
+              <span>Valor estimado no fim</span>
+              <strong id="lKpiFinal">R$ 0,00</strong>
+            </div>
+            <div class="kpi">
+              <span>Ganho estimado</span>
+              <strong id="lKpiGanho">R$ 0,00</strong>
+            </div>
+          </div>
+          <p class="helper" id="lTextoReal" style="margin-bottom: 12px;"></p>
+          <div class="chart-box">
+            <div class="legend">
+              <span><span class="dot" style="background: var(--line-total);"></span>Total estimado</span>
+              <span><span class="dot" style="background: var(--line-inv);"></span>Dinheiro que saiu do seu bolso</span>
+            </div>
+            <svg id="lGrafico" viewBox="0 0 800 240" preserveAspectRatio="none"></svg>
+          </div>
+
+          <div class="grid-2" style="margin-top: 12px;">
+            <div class="chart-box">
+              <div class="legend">
+                <span><span class="dot" style="background: var(--line-inv);"></span>Bolso</span>
+                <span><span class="dot" style="background: var(--line-total);"></span>Juros</span>
+                <span><span class="dot" style="background: #d97706;"></span>Perda inflação</span>
+              </div>
+              <svg id="lGraficoComposicao" viewBox="0 0 800 210" preserveAspectRatio="none"></svg>
+            </div>
+            <div class="chart-box">
+              <div class="legend">
+                <span><span class="dot" style="background: var(--line-total);"></span>Base</span>
+                <span><span class="dot" style="background: #dc2626;"></span>Estresse</span>
+                <span><span class="dot" style="background: #2563eb;"></span>Cauteloso</span>
+              </div>
+              <svg id="lGraficoCenarios" viewBox="0 0 800 210" preserveAspectRatio="none"></svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Onde conferir taxas na vida real</h2>
+          <div class="links">
+            <a class="link-chip" href="https://www.bcb.gov.br/" target="_blank" rel="noopener noreferrer">Banco Central</a>
+            <a class="link-chip" href="https://www.tesourodireto.com.br/" target="_blank" rel="noopener noreferrer">Tesouro Direto</a>
+            <a class="link-chip" href="https://statusinvest.com.br/" target="_blank" rel="noopener noreferrer">Status Invest</a>
+            <a class="link-chip" href="https://www.ibge.gov.br/" target="_blank" rel="noopener noreferrer">IBGE (inflação)</a>
+          </div>
+          <ul class="glossary" style="margin-top: 14px;">
+            <li><strong>CDB / Tesouro:</strong> empréstimo simples (em geral mais previsível).</li>
+            <li><strong>Ações / FIIs:</strong> sócio de empresas ou imóveis (oscila mais, pode pagar renda).</li>
+            <li><strong>Poder de compra hoje:</strong> estimativa descontando a inflação do período.</li>
+          </ul>
+
+        <div class="card" id="labLeigosSimples">
+          <h2>Simulador de cenários (simples)</h2>
+          <p class="helper">Faixa estimada de oscilação, estresse rápido e salvar/exportar seu cenário.</p>
+          <div class="grid-3">
+            <div>
+              <label for="lVol">Oscilação estimada (% a.a.)</label>
+              <input id="lVol" type="number" value="12" min="0" max="60" step="1" oninput="calcularLeigosSimplesLab()" />
+            </div>
+            <div>
+              <label for="lEstresse">Cenário de estresse</label>
+              <select id="lEstresse" onchange="calcularLeigosSimplesLab()">
+                <option value="0" selected>Base (sem choque)</option>
+                <option value="-2">Moderado (-2% a.a.)</option>
+                <option value="-4">Forte (-4% a.a.)</option>
+              </select>
+            </div>
+            <div>
+              <label for="lMetaSimples">Meta alvo (R$)</label>
+              <input id="lMetaSimples" type="number" value="250000" min="0" step="10000" oninput="calcularLeigosSimplesLab()" />
+            </div>
+          </div>
+          <div class="kpis" style="margin-top:12px;">
+            <div class="kpi"><span>Cenário cauteloso</span><strong id="lSimP10">R$ 0,00</strong></div>
+            <div class="kpi"><span>Cenário estresse</span><strong id="lSimStress">R$ 0,00</strong></div>
+            <div class="kpi"><span>Aporte p/ meta</span><strong id="lSimMeta">R$ 0,00</strong></div>
+          </div>
+          <div class="links" style="margin-top:6px;">
+            <button type="button" class="mini-chip" onclick="exportarJSON(); document.getElementById('labStatus').textContent='JSON copiado para a área de exportação'">Copiar JSON</button>
+            <button type="button" class="mini-chip" onclick="exportarCSV()">Baixar CSV</button>
+            <button type="button" class="mini-chip" onclick="copiarLinkHash()">Copiar link</button>
+          </div>
+        </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="viewExperiente" class="view">
+      
+  <div class="container" style="padding-top: 6px;">
+    
+
+    <div class="guide-bar">
+      <strong>Fontes rápidas para preencher o app:</strong>
+      <div class="sources-row">
+        <a class="src-link" href="https://statusinvest.com.br/" target="_blank" rel="noopener noreferrer">Status Invest</a>
+        <a class="src-link" href="https://investidor10.com.br/" target="_blank" rel="noopener noreferrer">Investidor10</a>
+        <a class="src-link" href="https://www.bcb.gov.br/" target="_blank" rel="noopener noreferrer">Banco Central (CDI/Selic)</a>
+        <a class="src-link" href="https://www.ibge.gov.br/" target="_blank" rel="noopener noreferrer">IBGE (IPCA)</a>
+        <a class="src-link" href="https://maisretorno.com/" target="_blank" rel="noopener noreferrer">Mais Retorno</a>
+        <a class="src-link" href="https://www.anbima.com.br/" target="_blank" rel="noopener noreferrer">ANBIMA</a>
+      </div>
+      <strong>Onde buscar no Status Invest:</strong>
+      <strong>VALOR ATUAL</strong> = caixa principal de cotação &nbsp;|&nbsp;
+      <strong>DIVIDEND YIELD</strong> = caixa de proventos em % &nbsp;|&nbsp;
+      <strong>VALORIZAÇÃO (12M)</strong> = caixa de variação em 12 meses.
+    </div>
+
+    <div class="card">
+      <h2>1. Parâmetros gerais</h2>
+      <div class="section-sources">
+        <span>Fontes:</span>
+        <a class="src-link" href="https://www.bcb.gov.br/" target="_blank" rel="noopener noreferrer">BCB (CDI / Selic)</a>
+        <a class="src-link" href="https://www.ibge.gov.br/" target="_blank" rel="noopener noreferrer">IBGE (IPCA)</a>
+        <a class="src-link" href="https://statusinvest.com.br/tesouro-direto" target="_blank" rel="noopener noreferrer">Status Invest (Taxas)</a>
+      </div>
+      <div class="grid">
+        <div>
+          <label for="inicial">Aporte inicial (R$)</label>
+          <input id="inicial" type="number" value="" placeholder="0" min="0" step="500" oninput="simular()" />
+          <span class="hint">Usado no modo Por Peso (%)</span>
+        </div>
+        <div>
+          <label for="mensal">Aporte mensal (R$)</label>
+          <input id="mensal" type="number" value="" placeholder="0" min="0" step="50" oninput="simular()" />
+          <span class="hint">Usado no modo Por Peso (%)</span>
+        </div>
+        <div>
+          <label for="prazoValor">Prazo</label>
+          <div class="prazo-wrap">
+            <input id="prazoValor" type="number" value="" placeholder="10" min="1" max="600" step="1" oninput="simular()" />
+            <select id="prazoUnidade" onchange="ajustarUnidadePrazo()">
+              <option value="anos" selected>Anos</option>
+              <option value="meses">Meses</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label for="cdiRef">CDI referência a.a. (%)</label>
+          <input id="cdiRef" type="number" value="" placeholder="Ex.: 10.65" min="0" max="50" step="0.05" oninput="simular()" />
+          <span class="hint">Para CDBs pós-fixados (% CDI)</span>
+        </div>
+      </div>
+
+      <div class="grid" style="margin-top: 12px; grid-template-columns: repeat(2, 1fr);">
+        <div>
+          <label for="inflacao">Inflação estimada a.a. (%)</label>
+          <input id="inflacao" type="number" value="" placeholder="Ex.: 4.5" min="0" max="30" step="0.1" oninput="simular()" />
+        </div>
+        <div class="toggle-row" style="margin-top: 0;">
+          <input id="descontarIrCdb" type="checkbox" onchange="simular()" />
+          <label for="descontarIrCdb" style="margin:0; color: var(--text); font-size: 0.88rem; cursor:pointer;">
+            <strong>Aplicar IR regressivo nos CDBs</strong> (sobre o rendimento no vencimento/fim)
+          </label>
+        </div>
+      </div>
+
+      <div class="toggle-row">
+        <input id="reinvestir" type="checkbox" onchange="simular()" />
+        <label for="reinvestir" style="margin:0; color: var(--text); font-size: 0.92rem; cursor:pointer;">
+          <strong>Reinvestir dividendos (recomprar cotas/ações automaticamente)</strong> — desligue para acumular os proventos em caixa.
+        </label>
+      </div>
+      <div class="toggle-row">
+        <input id="expVincularFinancas" type="checkbox" checked onchange="toggleVincularFinancas('experiente')" />
+        <label for="expVincularFinancas" style="margin:0; color: var(--text); font-size: 0.92rem; cursor:pointer;">
+          <strong>Manter Minhas Finanças aplicada em tempo real</strong> — atualiza aporte inicial, mensal e prazo ao editar Minhas Finanças.
+        </label>
+      </div>
+      <p class="note" id="expSyncStatus" style="margin-top:6px;">Sincronizado com Minhas Finanças.</p>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>2. Ativos e FIIs (mesmos nomes do Status Invest)</span>
+        <div class="mode-switch">
+          <button class="mode-btn active" id="modePeso" onclick="setModo('peso')">Por Peso (%)</button>
+          <button class="mode-btn" id="modeValor" onclick="setModo('valor')">Por Valor Investido (R$)</button>
+          <button class="mode-btn" id="modeCotas" onclick="setModo('cotas')">Por Qtd. de Cotas</button>
+        </div>
+      </h2>
+      <p class="note" id="modoDesc" style="margin-top:0; margin-bottom:10px;"></p>
+      <div class="section-sources">
+        <span>Fontes (Ações/FIIs/ETFs):</span>
+        <a class="src-link" href="https://statusinvest.com.br/" target="_blank" rel="noopener noreferrer">Status Invest</a>
+        <a class="src-link" href="https://investidor10.com.br/" target="_blank" rel="noopener noreferrer">Investidor10</a>
+        <a class="src-link" href="https://www.fundsexplorer.com.br/" target="_blank" rel="noopener noreferrer">Funds Explorer (FIIs)</a>
+      </div>
+      <div id="ativos"></div>
+      <div class="toggle-row" style="margin-top: 10px;">
+        <input id="recomprarAporteAtivos" type="checkbox" checked onchange="simular()" />
+        <label for="recomprarAporteAtivos" style="margin:0; color: var(--text); font-size: 0.88rem; cursor:pointer;">
+          <strong>Recomprar cotas/ações com aporte mensal (Item 2)</strong> — quando desligado, o aporte mensal fica em caixa sem comprar novas cotas.
+        </label>
+      </div>
+      <button class="btn-add" onclick="adicionarAtivo()">+ Adicionar ativo / FII</button>
+      <p class="note" id="avisoPeso"></p>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>2b. Fundos de Investimento (Status Invest)</span>
+        <span class="badge-fundo">RENTABILIDADE (12M) · PREÇO DA COTA</span>
+      </h2>
+      <p class="note" style="margin-top:0; margin-bottom:10px;">
+        Lista limpa por padrão. Clique em <strong>+ Adicionar fundo</strong> quando quiser incluir um fundo.
+      </p>
+      <div class="section-sources">
+        <span>Fontes (Fundos):</span>
+        <a class="src-link" href="https://statusinvest.com.br/fundos-de-investimento" target="_blank" rel="noopener noreferrer">Status Invest Fundos</a>
+        <a class="src-link" href="https://maisretorno.com/" target="_blank" rel="noopener noreferrer">Mais Retorno</a>
+        <a class="src-link" href="https://www.anbima.com.br/" target="_blank" rel="noopener noreferrer">ANBIMA</a>
+      </div>
+      <div id="fundos"></div>
+      <button class="btn-add-fundo" onclick="adicionarFundo()">+ Adicionar fundo</button>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>2c. Renda Fixa — CDBs</span>
+        <span class="badge-cdb">Pós-fixado · Prefixado · IPCA+</span>
+      </h2>
+      <p class="note" style="margin-top:0; margin-bottom:10px;">
+        Lista limpa por padrão. Clique em <strong>+ Adicionar CDB</strong> quando quiser incluir um CDB.
+      </p>
+      <div class="section-sources">
+        <span>Fontes (CDB / Renda Fixa):</span>
+        <a class="src-link" href="https://www.bcb.gov.br/" target="_blank" rel="noopener noreferrer">BCB (CDI)</a>
+        <a class="src-link" href="https://www.tesourodireto.com.br/" target="_blank" rel="noopener noreferrer">Tesouro Direto (IPCA+)</a>
+        <a class="src-link" href="https://statusinvest.com.br/tesouro-direto" target="_blank" rel="noopener noreferrer">Status Invest</a>
+      </div>
+      <div id="cdbs"></div>
+      <button class="btn-add-cdb" onclick="adicionarCdb()">+ Adicionar CDB</button>
+      <button class="btn-calc" onclick="simular()">Calcular simulação completa e gerar gráfico</button>
+    </div>
+
+    <div class="card">
+      <h2>3. Resultado projetado (Carteira + Fundos + CDBs)</h2>
+      <div class="kpis">
+        <div class="kpi"><span>Total investido do seu bolso</span><strong id="kpiInvestido">R$ 0,00</strong></div>
+        <div class="kpi"><span>Património final estimado</span><strong id="kpiFinal" style="color: var(--text);">R$ 0,00</strong></div>
+        <div class="kpi"><span>Dividendos totais (ações/FIIs)</span><strong id="kpiDivTotal" style="color: var(--muted);">R$ 0,00</strong></div>
+        <div class="kpi"><span>IR estimado nos CDBs</span><strong id="kpiIrCdb" style="color: var(--muted);">R$ 0,00</strong></div>
+      </div>
+      <p class="note" id="kpiReal" style="margin-top:0; margin-bottom:14px;"></p>
+
+      <div class="chart-box">
+        <div class="chart-legend">
+          <span><span class="legend-dot" style="background: var(--line-total);"></span>Património total projetado</span>
+          <span><span class="legend-dot" style="background: var(--line-fundos);"></span>Total em Fundos</span>
+          <span><span class="legend-dot" style="background: var(--line-cdb);"></span>Total em CDBs</span>
+          <span><span class="legend-dot" style="background: var(--line-inv);"></span>Total investido do bolso</span>
+          <span><span class="legend-dot" style="background: var(--line-div);"></span>Dividendos acumulados</span>
+        </div>
+        <svg id="grafico" viewBox="0 0 800 280" preserveAspectRatio="none"></svg>
+      </div>
+
+      <div class="chart-box">
+        <div class="chart-legend">
+          <span><span class="legend-dot" style="background: var(--line-total);"></span>Ativos/FIIs</span>
+          <span><span class="legend-dot" style="background: var(--line-fundos);"></span>Fundos</span>
+          <span><span class="legend-dot" style="background: var(--line-cdb);"></span>CDBs</span>
+          <span><span class="legend-dot" style="background: var(--line-div);"></span>Renda mensal estimada (4% a.a. / DY)</span>
+        </div>
+        <svg id="graficoAlocacaoRenda" viewBox="0 0 800 220" preserveAspectRatio="none"></svg>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Tipo</th>
+              <th>TICKER / FUNDO / CDB</th>
+              <th>Taxa / Indexador</th>
+              <th>Investido</th>
+              <th>Valor / Cotas</th>
+              <th>Dividendos / IR</th>
+              <th>Total final</th>
+            </tr>
+          </thead>
+          <tbody id="tabelaResultado"></tbody>
+        </table>
+      </div>
+      <p class="note">* Simulação educacional. Os indicadores do Status Invest são históricos e não garantem retorno futuro. Para CDBs, o IR regressivo é aproximado pelo prazo total da simulação.</p>
+    </div>
+  </div>
+
+
+    <section class="lab-card" id="labOffline">
+      <div class="lab-head">
+        <div>
+          <h2>Laboratório Offline (JS Puro — Sem Rede)</h2>
+          <p class="brand-sub">Monte Carlo determinístico (Web Worker), stress test, meta reversa, saque/FIFO, atribuição, rebalanceamento, diff A/B e portabilidade.</p>
+        </div>
+        <span class="lab-status" id="labStatus">Pronto</span>
+      </div>
+
+      <div class="lab-tabs" role="tablist">
+        <button type="button" class="lab-tab active" onclick="setLabTab('mc', this)">Monte Carlo (Seed)</button>
+        <button type="button" class="lab-tab" onclick="setLabTab('stress', this)">Stress &amp; Saque/FIFO</button>
+        <button type="button" class="lab-tab" onclick="setLabTab('meta', this)">Meta Reversa &amp; Rebalance</button>
+        <button type="button" class="lab-tab" onclick="setLabTab('attr', this)">Atribuição &amp; Alertas</button>
+        <button type="button" class="lab-tab" onclick="setLabTab('io', this)">Diff A/B, CSV, JSON &amp; URL</button>
+      </div>
+
+      <!-- Monte Carlo -->
+      <div id="lab-mc" class="lab-panel active">
+        <div class="lab-grid-4">
+          <div>
+            <label for="mcSeed">Seed (reprodutível)</label>
+            <input id="mcSeed" type="number" value="20261225" step="1" />
+          </div>
+          <div>
+            <label for="mcRuns">Trajetórias (runs)</label>
+            <input id="mcRuns" type="number" value="400" min="50" max="3000" step="50" />
+          </div>
+          <div>
+            <label for="mcVol">Volatilidade anual (%)</label>
+            <input id="mcVol" type="number" value="14" min="0" max="80" step="0.5" />
+          </div>
+          <div>
+            <label for="mcMeta">Meta de piso (R$)</label>
+            <input id="mcMeta" type="number" value="250000" min="0" step="10000" />
+          </div>
+        </div>
+        <div class="lab-actions">
+          <button type="button" class="lab-btn primary" onclick="rodarMonteCarlo()">Rodar Monte Carlo (Worker)</button>
+          <button type="button" class="lab-btn" onclick="rodarSanidade()">Rodar testes de sanidade</button>
+        </div>
+        <div class="lab-kpis">
+          <div class="lab-kpi"><span>P10 (conservador)</span><strong id="mcP10">R$ 0,00</strong></div>
+          <div class="lab-kpi"><span>P50 (mediana)</span><strong id="mcP50">R$ 0,00</strong></div>
+          <div class="lab-kpi"><span>P90 (otimista)</span><strong id="mcP90">R$ 0,00</strong></div>
+          <div class="lab-kpi"><span>Prob. atingir meta</span><strong id="mcProb">0%</strong></div>
+        </div>
+        <svg id="mcChart" class="lab-svg" viewBox="0 0 800 230" preserveAspectRatio="none"></svg>
+      </div>
+
+      <!-- Stress & Saque / FIFO -->
+      <div id="lab-stress" class="lab-panel">
+        <div class="lab-grid-4">
+          <div>
+            <label for="stPreset">Cenário de estresse</label>
+            <select id="stPreset" onchange="rodarStressESaque()">
+              <option value="base">Base (sem choque)</option>
+              <option value="juros_inflacao">Choque Juros + Inflação (+3% inf / -2% real)</option>
+              <option value="decada_perdida">Década perdida RV (-4% a.a. em 5 anos)</option>
+              <option value="compressao_dy">Compressão DY FIIs (-2.5% a.a.)</option>
+            </select>
+          </div>
+          <div>
+            <label for="sqMensal">Saque mensal pós-prazo (R$)</label>
+            <input id="sqMensal" type="number" value="2500" min="0" step="100" oninput="rodarStressESaque()" />
+          </div>
+          <div>
+            <label for="sqMeses">Meses de usufruto</label>
+            <input id="sqMeses" type="number" value="240" min="12" max="600" step="12" oninput="rodarStressESaque()" />
+          </div>
+          <div>
+            <label for="sqRegra">Fila de resgate</label>
+            <select id="sqRegra" onchange="rodarStressESaque()">
+              <option value="fifo">FIFO (menor IR regressivo primeiro)</option>
+              <option value="proporcional">Proporcional ao saldo</option>
+            </select>
+          </div>
+        </div>
+        <div class="lab-actions">
+          <button type="button" class="lab-btn primary" onclick="rodarStressESaque()">Atualizar visão na hora</button>
+          <span class="lab-status" id="stResumo"></span>
+        </div>
+        <div class="lab-kpis">
+          <div class="lab-kpi"><span>Base (sem choque)</span><strong id="stBase">R$ 0,00</strong></div>
+          <div class="lab-kpi"><span>Patrimônio estressado</span><strong id="stFinal">R$ 0,00</strong></div>
+          <div class="lab-kpi"><span>Impacto do choque</span><strong id="stImpacto">R$ 0,00</strong></div>
+          <div class="lab-kpi"><span>Meses suportados no saque</span><strong id="sqDuracao">0 meses</strong></div>
+        </div>
+        <div class="lab-kpis">
+          <div class="lab-kpi"><span>Saldo restante pós-saque</span><strong id="sqRestante">R$ 0,00</strong></div>
+          <div class="lab-kpi"><span>IR FIFO estimado</span><strong id="sqIrFifo">R$ 0,00</strong></div>
+          <div class="lab-kpi"><span>Taxa base equiv.</span><strong id="stTaxaBase">0,00% a.a.</strong></div>
+          <div class="lab-kpi"><span>Taxa estressada</span><strong id="stTaxaStress">0,00% a.a.</strong></div>
+        </div>
+        <svg id="stChart" class="lab-svg" viewBox="0 0 800 230" preserveAspectRatio="none"></svg>
+        <table class="lab-table">
+          <thead>
+            <tr><th>Cenário</th><th>Taxa a.a.</th><th>Patrimônio final</th><th>Diferença vs. base</th></tr>
+          </thead>
+          <tbody id="stTabela"></tbody>
+        </table>
+      </div>
+
+      <!-- Meta Reversa & Rebalanceamento -->
+      <div id="lab-meta" class="lab-panel">
+        <div class="lab-grid-3">
+          <div>
+            <label for="metaAlvo">Valor alvo (R$)</label>
+            <input id="metaAlvo" type="number" value="500000" min="1000" step="10000" oninput="calcularMetaReversa()" />
+          </div>
+          <div>
+            <label for="reajAporte">Reajuste anual do aporte (%)</label>
+            <input id="reajAporte" type="number" value="4.5" min="0" max="30" step="0.5" oninput="calcularMetaReversa()" />
+          </div>
+          <div>
+            <label for="rebalFreq">Rebalanceamento (Experiente)</label>
+            <select id="rebalFreq" onchange="calcularMetaReversa()">
+              <option value="nenhum">Buy &amp; Hold (sem rebalancear)</option>
+              <option value="anual">Anual (aportes só de compra)</option>
+            </select>
+          </div>
+        </div>
+        <div class="lab-kpis">
+          <div class="lab-kpi"><span>Aporte mensal necessário</span><strong id="metaAporteNec">R$ 0,00</strong></div>
+          <div class="lab-kpi"><span>Gap vs. aporte atual</span><strong id="metaGap">R$ 0,00</strong></div>
+          <div class="lab-kpi"><span>Drift médio da carteira</span><strong id="rebalDrift">0,0%</strong></div>
+          <div class="lab-kpi"><span>Regime de juros</span><strong>Composto mensal</strong></div>
+        </div>
+        <div id="rebalSugestao" class="lab-alert">Adicione ativos no modo Experiente para ver sugestão de compra sem venda.</div>
+      </div>
+
+      <!-- Atribuição & Alertas -->
+      <div id="lab-attr" class="lab-panel">
+        <div class="lab-kpis">
+          <div class="lab-kpi"><span>Aportes (bolso)</span><strong id="atBolso">R$ 0,00</strong></div>
+          <div class="lab-kpi"><span>Juros / Valorização</span><strong id="atJuros">R$ 0,00</strong></div>
+          <div class="lab-kpi"><span>IR estimado (CDB)</span><strong id="atIr">R$ 0,00</strong></div>
+          <div class="lab-kpi"><span>Perda por inflação</span><strong id="atInflacao">R$ 0,00</strong></div>
+        </div>
+        <svg id="attrChart" class="lab-svg" viewBox="0 0 800 230" preserveAspectRatio="none"></svg>
+        <div class="lab-alerts" id="labAlerts"></div>
+      </div>
+
+      <!-- Diff A/B, CSV, JSON & URL -->
+      <div id="lab-io" class="lab-panel">
+        <div class="lab-actions">
+          <button type="button" class="lab-btn" onclick="salvarSnapshot('A')">Salvar Snapshot A</button>
+          <button type="button" class="lab-btn" onclick="salvarSnapshot('B')">Salvar Snapshot B</button>
+          <button type="button" class="lab-btn" onclick="exportarJSON()">Exportar JSON</button>
+          <button type="button" class="lab-btn" onclick="exportarCSV()">Exportar CSV</button>
+          <button type="button" class="lab-btn" onclick="copiarLinkHash()">Copiar URL Hash</button>
+          <button type="button" class="lab-btn primary" onclick="importarJSONTexto()">Importar JSON</button>
+        </div>
+        <div class="lab-grid-2" style="margin-top: 10px;">
+          <div>
+            <label for="ioJson">JSON do cenário (exportar/importar)</label>
+            <textarea id="ioJson" placeholder='{"modoApp":"leigos",...}'></textarea>
+          </div>
+          <div>
+            <label for="ioCsvColar">Colar CSV/TSV de ativos (TICKER,PESO,PRECO,VAL12M,DY)</label>
+            <textarea id="ioCsvColar" placeholder="VGIR11,50,9.80,2.0,12.5&#10;HGLG11,50,160.0,4.0,9.8"></textarea>
+            <button type="button" class="lab-btn" style="margin-top:6px;" onclick="importarCsvAtivos()">Aplicar CSV nos Ativos (Experiente)</button>
+          </div>
+        </div>
+        <table class="lab-table">
+          <thead>
+            <tr><th>Campo</th><th>Snapshot A</th><th>Snapshot B</th><th>Diferença (B - A)</th></tr>
+          </thead>
+          <tbody id="diffTabela"></tbody>
+        </table>
+      </div>
+    </section>
+
+
+    </section>
+
+    <section id="viewFinancas" class="view">
+      <div class="wrap">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div>
+              <h2 style="margin:0 0 4px;">1. Raio-X das suas finanças mensais</h2>
+              <p class="helper" style="margin:0;">Informe sua renda líquida, gastos fixos, variáveis, dívidas e reserva atual para calcular sua capacidade real de investimento.</p>
+            </div>
+            <div class="btn-row" style="margin-top:0;">
+              <button type="button" class="btn-fin" onclick="salvarFinancasLocal()">Salvar neste navegador</button>
+              <button type="button" class="btn-fin sec" onclick="exportarFinancasJSON()">Exportar JSON</button>
+              <button type="button" class="btn-fin sec" onclick="document.getElementById('fImportFile').click()">Importar JSON</button>
+              <button type="button" class="btn-fin sec" onclick="copiarLinkFinancas()">Copiar link</button>
+              <button type="button" class="btn-fin sec" onclick="limparFinancasLocal()">Limpar salvo</button>
+              <input id="fImportFile" type="file" accept="application/json,.json" style="display:none;" onchange="importarFinancasArquivo(event)" />
+            </div>
+          </div>
+          <p class="helper" id="fStorageStatus" style="margin:8px 0 12px; font-size:0.8rem;">Armazenamento local ativo: salva automaticamente ao alterar (sem login).</p>
+          <div class="grid-4">
+            <div>
+              <label for="fRenda">Renda líquida mensal (R$)</label>
+              <input id="fRenda" type="number" value="8000" min="0" step="100" oninput="calcularFinancas()" />
+            </div>
+            <div>
+              <label for="fFixos">Gastos fixos (moradia, contas) (R$)</label>
+              <input id="fFixos" type="number" value="3200" min="0" step="100" oninput="calcularFinancas()" />
+            </div>
+            <div>
+              <label for="fVariaveis">Gastos variáveis (mercado, lazer) (R$)</label>
+              <input id="fVariaveis" type="number" value="1800" min="0" step="100" oninput="calcularFinancas()" />
+            </div>
+            <div>
+              <label for="fDividasParc">Parcelas de dívidas / mês (R$)</label>
+              <input id="fDividasParc" type="number" value="400" min="0" step="50" oninput="calcularFinancas()" />
+            </div>
+          </div>
+
+          <div class="grid-3" style="margin-top: 12px;">
+            <div>
+              <label for="fReserva">Reserva de emergência atual (R$)</label>
+              <input id="fReserva" type="number" value="12000" min="0" step="500" oninput="calcularFinancas()" />
+            </div>
+            <div>
+              <label for="fSaldoDivida">Saldo total de dívidas (R$)</label>
+              <input id="fSaldoDivida" type="number" value="5000" min="0" step="500" oninput="calcularFinancas()" />
+            </div>
+            <div>
+              <label for="fJurosDivida">Juros médios das dívidas (% a.m.)</label>
+              <input id="fJurosDivida" type="number" value="2.5" min="0" max="30" step="0.1" oninput="calcularFinancas()" />
+            </div>
+          </div>
+        </div>
+
+        
+        <div class="card" id="cardPlanilhaGastos">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div>
+              <h2 style="margin:0 0 4px;">1b. Planilha de lançamentos (estilo planilha da internet)</h2>
+              <p class="helper" style="margin:0;">Adicione linhas de receitas, gastos fixos, variáveis ou dívidas. Os totais acima e os gráficos atualizam sozinhos. <span id="fPlanilhaStatus" style="font-weight:500;"></span></p>
+            </div>
+            <div class="sheet-toolbar" style="margin-bottom:0;">
+              <button type="button" class="btn-fin" onclick="adicionarLinhaPlanilha()">+ Nova linha</button>
+              <button type="button" class="btn-fin sec" onclick="carregarModeloPlanilha()">Carregar modelo</button>
+              <button type="button" class="btn-fin sec" onclick="exportarPlanilhaCSV()">Baixar CSV</button>
+              <button type="button" class="btn-fin sec" onclick="document.getElementById('fCsvPlanilha').click()">Importar CSV</button>
+              <input id="fCsvPlanilha" type="file" accept=".csv,text/csv" style="display:none;" onchange="importarPlanilhaCSV(event)" />
+            </div>
+          </div>
+
+          <div class="grid-3" style="margin:12px 0;">
+            <div>
+              <label for="fFiltroTipo">Filtrar por tipo</label>
+              <select id="fFiltroTipo" onchange="renderPlanilhaGastos()">
+                <option value="todos">Todos</option>
+                <option value="receita">Receitas</option>
+                <option value="fixo">Gastos fixos</option>
+                <option value="variavel">Gastos variáveis</option>
+                <option value="divida">Dívidas</option>
+              </select>
+            </div>
+            <div>
+              <label for="fFiltroBusca">Buscar descrição ou categoria</label>
+              <input id="fFiltroBusca" type="text" placeholder="Ex.: aluguel, mercado, salário..." oninput="renderPlanilhaGastos()" />
+            </div>
+            <div style="display:flex; align-items:flex-end;">
+              <label class="check" style="display:flex; align-items:center; gap:8px; margin:0; padding-bottom:8px; font-size:0.84rem; cursor:pointer;">
+                <input id="fSyncPlanilha" type="checkbox" checked onchange="onToggleSyncPlanilha()" />
+                <span>Atualizar campos do Raio-X automaticamente</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="sheet-wrap">
+            <table class="sheet-table">
+              <thead>
+                <tr>
+                  <th style="width:125px;">Data</th>
+                  <th style="width:130px;">Tipo</th>
+                  <th style="width:155px;">Categoria</th>
+                  <th>Descrição</th>
+                  <th style="width:135px;">Valor (R$)</th>
+                  <th style="width:125px;">Status</th>
+                  <th style="width:52px;"></th>
+                </tr>
+              </thead>
+              <tbody id="fPlanilhaBody"></tbody>
+            </table>
+          </div>
+
+          <div id="fPlanilhaTotais" class="kpis" style="margin-top:12px; margin-bottom:6px;">
+            <div class="kpi"><span>Receitas (planilha)</span><strong id="pTotReceita">R$ 0,00</strong></div>
+            <div class="kpi"><span>Fixos (planilha)</span><strong id="pTotFixo">R$ 0,00</strong></div>
+            <div class="kpi"><span>Variáveis (planilha)</span><strong id="pTotVariavel">R$ 0,00</strong></div>
+            <div class="kpi"><span>Dívidas (planilha)</span><strong id="pTotDivida">R$ 0,00</strong></div>
+          </div>
+          <div class="cat-bars" id="fResumoCategorias"></div>
+        </div>
+
+        <div class="card">
+          <h2>2. Diagnóstico e sobra mensal</h2>
+          <div class="kpis">
+            <div class="kpi"><span>Sobra mensal livre</span><strong id="fKpiSobra">R$ 0,00</strong></div>
+            <div class="kpi"><span>Taxa de poupança</span><strong id="fKpiTaxaPoup">0%</strong></div>
+            <div class="kpi"><span>Reserva ideal (6 meses)</span><strong id="fKpiReservaIdeal">R$ 0,00</strong></div>
+            <div class="kpi"><span>Aporte sugerido p/ invest.</span><strong id="fKpiAporteSug">R$ 0,00</strong></div>
+          </div>
+          <div class="grid-2">
+            <div class="chart-box">
+              <div class="legend" style="display:flex; gap:14px; flex-wrap:wrap; font-size:0.8rem; color:var(--muted); margin-bottom:8px;">
+                <span>Fixos</span><span>Variáveis</span><span>Dívidas</span><span>Sobra/Invest.</span>
+              </div>
+              <svg id="fGraficoFluxo" viewBox="0 0 800 220" preserveAspectRatio="none"></svg>
+            </div>
+            <div class="chart-box">
+              <div class="legend" style="display:flex; gap:14px; flex-wrap:wrap; font-size:0.8rem; color:var(--muted); margin-bottom:8px;">
+                <span>Sem otimizar (5% sobra)</span><span>Plano atual</span><span>Plano +10% renda/corte</span>
+              </div>
+              <svg id="fGraficoPatrimonio" viewBox="0 0 800 220" preserveAspectRatio="none"></svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>3. Como o investimento pode acelerar sua renda e patrimônio</h2>
+          <div class="grid-3">
+            <div>
+              <label for="fHorizonte">Horizonte de plano (anos)</label>
+              <input id="fHorizonte" type="number" value="10" min="1" max="40" step="1" oninput="calcularFinancas()" />
+            </div>
+            <div>
+              <label for="fRetornoAlvo">Retorno real/nominal alvo (% a.a.)</label>
+              <input id="fRetornoAlvo" type="number" value="10.5" min="0" max="30" step="0.5" oninput="calcularFinancas()" />
+            </div>
+            <div>
+              <label for="fYieldRenda">Yield mensal p/ renda passiva (% a.a.)</label>
+              <input id="fYieldRenda" type="number" value="8" min="1" max="20" step="0.5" oninput="calcularFinancas()" />
+            </div>
+          </div>
+          <ul class="plan-list" id="fPlanoAcao"></ul>
+          <div class="kpis" style="margin-top: 12px;">
+            <div class="kpi"><span>Patrimônio projetado</span><strong id="fKpiPatrimonio">R$ 0,00</strong></div>
+            <div class="kpi"><span>Renda passiva estimada/mês</span><strong id="fKpiRendaMes">R$ 0,00</strong></div>
+            <div class="kpi"><span>% da renda coberta</span><strong id="fKpiCobertura">0%</strong></div>
+            <div class="kpi"><span>Meses p/ quitar dívidas</span><strong id="fKpiMesesDiv">—</strong></div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn-fin" onclick="enviarParaLeigos()">Levar aporte para Para Leigos</button>
+            <button type="button" class="btn-fin sec" onclick="enviarParaExperiente()">Levar aporte para Experiente</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    function setModoApp(modoApp) {
+      const isFin = modoApp === "financas";
+      const isExp = modoApp === "experiente";
+      const isLeigos = !isFin && !isExp;
+
+      document.getElementById("viewLeigos").classList.toggle("active", isLeigos);
+      document.getElementById("viewExperiente").classList.toggle("active", isExp);
+      document.getElementById("viewFinancas").classList.toggle("active", isFin);
+
+      document.getElementById("tabLeigos").classList.toggle("active", isLeigos);
+      document.getElementById("tabExperiente").classList.toggle("active", isExp);
+      document.getElementById("tabFinancas").classList.toggle("active", isFin);
+
+      document.getElementById("modoSubtitulo").textContent = isFin
+        ? "Minhas Finanças — diagnóstico de fluxo, reserva, dívidas e alavancagem por investimentos."
+        : isExp
+          ? "Modo Experiente — carteira detalhada (Status Invest, recompra de cotas, fundos e CDBs)."
+          : "Modo Leigos — simples, direto e com opção de anos ou meses.";
+
+      try { localStorage.setItem("simulador_modo_app", modoApp); } catch (e) {}
+
+      if (isFin) {
+        if (typeof renderPlanilhaGastos === "function") renderPlanilhaGastos();
+        if (typeof calcularFinancas === "function") calcularFinancas();
+        return;
+      }
+
+      aplicarFinancasNosModos(false);
+      if (isExp && typeof simular === "function") simular();
+      else calcularLeigos();
+    }
+
+    function setTemaGlobal(tema) {
+      const escolhido = tema === "dark" ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", escolhido);
+      try { localStorage.setItem("simulador_tema", escolhido); } catch (e) {}
+      document.getElementById("hdrLight").classList.toggle("active", escolhido === "light");
+      document.getElementById("hdrDark").classList.toggle("active", escolhido === "dark");
+      calcularLeigos();
+      if (typeof simular === "function") simular();
+    }
+
+    function ajustarUnidadeLeigos() {
+      const inp = document.getElementById("lPrazoValor");
+      const uni = document.getElementById("lPrazoUnidade").value;
+      const raw = parseInt(inp.value, 10);
+      if (raw && raw >= 1) {
+        if (uni === "meses") inp.value = raw <= 50 ? raw * 12 : raw;
+        else inp.value = Math.max(1, Math.round(raw / 12));
+      }
+      calcularLeigos();
+    }
+
+    function escolherPerfilLeigos(taxa, btn) {
+      document.getElementById("lTaxa").value = taxa;
+      document.querySelectorAll("#viewLeigos .preset-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      calcularLeigos();
+    }
+
+    let lCdbPct = null;
+    function limparPerfilLeigos() {
+      document.querySelectorAll("#viewLeigos .preset-btn, #viewLeigos .mini-chip").forEach(b => b.classList.remove("active"));
+    }
+    function escolherCdbLeigos(pct, btn) {
+      lCdbPct = pct;
+      limparPerfilLeigos();
+      if (btn) btn.classList.add("active");
+      document.getElementById("lPeriodoTaxa").value = "anual";
+      aplicarCdbSelecionado();
+    }
+    function aplicarCdbSelecionado() {
+      if (lCdbPct === null) return;
+      const cdi = Math.max(0, parseFloat(document.getElementById("lCdiRef")?.value) || 0);
+      const taxa = +(cdi * (lCdbPct / 100)).toFixed(2);
+      document.getElementById("lTaxa").value = taxa;
+      const el = document.getElementById("lCdbResumo");
+      if (el) el.textContent = `CDB ${lCdbPct}% CDI = ${taxa.toFixed(2)}% a.a.`;
+      calcularLeigos();
+    }
+    function escolherFiiLeigos(taxa, btn) {
+      lCdbPct = null;
+      limparPerfilLeigos();
+      if (btn) btn.classList.add("active");
+      document.getElementById("lPeriodoTaxa").value = "anual";
+      document.getElementById("lTaxa").value = taxa;
+      const el = document.getElementById("lCdbResumo");
+      if (el) el.textContent = "Selecione 100%, 110% ou 120% do CDI.";
+      calcularLeigos();
+    }
+
+    function calcularLeigos() {
+      const fmtL = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      const inicial = Math.max(0, parseFloat(document.getElementById("lInicial").value) || 0);
+      const mensal = Math.max(0, parseFloat(document.getElementById("lMensal").value) || 0);
+      const rawPrazo = Math.max(1, parseInt(document.getElementById("lPrazoValor").value, 10) || 1);
+      const uni = document.getElementById("lPrazoUnidade").value;
+      const meses = uni === "anos" ? Math.min(600, rawPrazo * 12) : Math.min(600, rawPrazo);
+      const anosEquiv = meses / 12;
+      const taxaAa = Math.max(0, parseFloat(document.getElementById("lTaxa").value) || 0);
+      const inflacaoAa = Math.max(0, parseFloat(document.getElementById("lInflacao").value) || 0);
+      const reinvestir = document.getElementById("lReinvestir").checked;
+
+      const periodoTaxa = document.getElementById("lPeriodoTaxa")?.value || "anual";
+      const iMensal = periodoTaxa === "mensal" ? taxaAa / 100 : Math.pow(1 + taxaAa / 100, 1 / 12) - 1;
+      const taxaAnualEquiv = periodoTaxa === "mensal" ? (Math.pow(1 + iMensal, 12) - 1) * 100 : taxaAa;
+      let saldo = inicial, caixa = 0, bolso = inicial;
+      const plotarMensal = meses <= 36;
+      const labels = [plotarMensal ? "Mês 0" : "Hoje"];
+      const serieSaldo = [inicial];
+      const serieBolso = [inicial];
+
+      for (let m = 1; m <= meses; m++) {
+        const rend = saldo * iMensal;
+        if (reinvestir) saldo += rend;
+        else caixa += rend;
+        saldo += mensal;
+        bolso += mensal;
+        if (plotarMensal || m % 12 === 0 || m === meses) {
+          labels.push(plotarMensal ? `Mês ${m}` : `Ano ${(m / 12).toFixed(m % 12 === 0 ? 0 : 1)}`);
+          serieSaldo.push(saldo + caixa);
+          serieBolso.push(bolso);
+        }
+      }
+
+      const totalFinal = saldo + caixa;
+      const ganho = Math.max(0, totalFinal - bolso);
+      document.getElementById("lKpiBolso").textContent = fmtL(bolso);
+      document.getElementById("lKpiFinal").textContent = fmtL(totalFinal);
+      document.getElementById("lKpiGanho").textContent = fmtL(ganho);
+
+      const valorReal = totalFinal / Math.pow(1 + inflacaoAa / 100, anosEquiv);
+      void taxaAnualEquiv;
+      document.getElementById("lTextoReal").textContent = inflacaoAa > 0
+        ? `Em poder de compra de hoje (${meses} meses, descontando ${inflacaoAa}% a.a. de inflação): cerca de ${fmtL(valorReal)}.`
+        : "";
+      const choqueL = parseFloat(document.getElementById("lEstresse")?.value) || 0;
+      const volL = parseFloat(document.getElementById("lVol")?.value) || 12;
+      desenharGraficosExtrasLeigos(bolso, totalFinal, ganho, valorReal, inicial, mensal, meses, taxaAnualEquiv, choqueL, volL);
+
+      const svg = document.getElementById("lGrafico");
+      const W = 800, H = 240, padL = 68, padR = 16, padT = 16, padB = 28;
+      const maxVal = Math.max(...serieSaldo, ...serieBolso, 100) * 1.08;
+      const n = labels.length;
+      const x = (i) => padL + (n > 1 ? (i / (n - 1)) * (W - padL - padR) : 0);
+      const y = (v) => H - padB - (v / maxVal) * (H - padT - padB);
+
+      const cs = getComputedStyle(document.documentElement);
+      const cTotal = cs.getPropertyValue("--line-total").trim() || "#0f172a";
+      const cBolso = cs.getPropertyValue("--line-inv").trim() || "#2563eb";
+      const cArea = cs.getPropertyValue("--area-total").trim() || "rgba(15,23,42,0.08)";
+      const cGrid = cs.getPropertyValue("--border").trim() || "#e2e8f0";
+      const cMuted = cs.getPropertyValue("--muted").trim() || "#526071";
+
+      let out = "";
+      for (let g = 0; g <= 4; g++) {
+        const val = (maxVal / 4) * g;
+        const gy = y(val);
+        out += `<line x1="${padL}" y1="${gy}" x2="${W - padR}" y2="${gy}" stroke="${cGrid}" stroke-dasharray="4 4" />`;
+        const txt = val >= 1e6 ? `R$ ${(val / 1e6).toFixed(1)}M` : val >= 1e3 ? `R$ ${(val / 1e3).toFixed(0)}k` : `R$ ${val.toFixed(0)}`;
+        out += `<text x="${padL - 8}" y="${gy + 4}" text-anchor="end" fill="${cMuted}" font-size="11">${txt}</text>`;
+      }
+      const step = Math.max(1, Math.ceil(n / 7));
+      for (let i = 0; i < n; i += step) {
+        out += `<text x="${x(i)}" y="${H - 7}" text-anchor="middle" fill="${cMuted}" font-size="11">${labels[i]}</text>`;
+      }
+      if ((n - 1) % step !== 0) {
+        out += `<text x="${x(n - 1)}" y="${H - 7}" text-anchor="middle" fill="${cMuted}" font-size="11">${labels[n - 1]}</text>`;
+      }
+      const path = (arr) => arr.map((v, i) => `${i === 0 ? "M" : "L"} ${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ");
+      out += `<path d="${path(serieSaldo)} L ${x(n - 1)} ${H - padB} L ${x(0)} ${H - padB} Z" fill="${cArea}" />`;
+      out += `<path d="${path(serieSaldo)}" fill="none" stroke="${cTotal}" stroke-width="2.8" />`;
+      out += `<path d="${path(serieBolso)}" fill="none" stroke="${cBolso}" stroke-width="2.2" stroke-dasharray="6 4" />`;
+      svg.innerHTML = out;
+    }
+
+    function desenharGraficosExtrasLeigos(bolso, totalFinal, ganho, valorReal, inicial, mensal, meses, taxaAa, choqueAa, volAa) {
+      const cs = getComputedStyle(document.documentElement);
+      const cInv = cs.getPropertyValue("--line-inv").trim() || "#2563eb";
+      const cTot = cs.getPropertyValue("--line-total").trim() || "#0f172a";
+      const cGrid = cs.getPropertyValue("--border").trim() || "#e2e8f0";
+      const cMuted = cs.getPropertyValue("--muted").trim() || "#526071";
+      const fmtL = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+      const svgComp = document.getElementById("lGraficoComposicao");
+      if (svgComp) {
+        const perdaInf = Math.max(0, totalFinal - valorReal);
+        const itens = [
+          { label: "Bolso", val: bolso, cor: cInv },
+          { label: "Juros", val: ganho, cor: cTot },
+          { label: "Real hoje", val: valorReal, cor: "#16a34a" },
+          { label: "Inflação", val: perdaInf, cor: "#d97706" }
+        ];
+        const maxV = Math.max(...itens.map(i => i.val), 1);
+        const baseY = 165;
+        svgComp.innerHTML =
+          `<line x1="40" y1="${baseY}" x2="760" y2="${baseY}" stroke="${cGrid}" />` +
+          itens.map((it, idx) => {
+            const x = 80 + idx * 175;
+            const h = Math.max(4, (it.val / maxV) * 125);
+            return `
+              <rect x="${x}" y="${baseY - h}" width="110" height="${h}" rx="6" fill="${it.cor}" />
+              <text x="${x + 55}" y="${baseY - h - 7}" text-anchor="middle" fill="currentColor" font-size="11">${fmtL(it.val)}</text>
+              <text x="${x + 55}" y="${baseY + 22}" text-anchor="middle" fill="${cMuted}" font-size="12">${it.label}</text>
+            `;
+          }).join("");
+      }
+
+      const svgCen = document.getElementById("lGraficoCenarios");
+      if (svgCen) {
+        const simCurva = (tAa) => {
+          const iM = Math.pow(1 + Math.max(0, tAa) / 100, 1 / 12) - 1;
+          let s = inicial;
+          const arr = [s];
+          const stepM = Math.max(1, Math.ceil(meses / 10));
+          for (let m = 1; m <= meses; m++) {
+            s = s * (1 + iM) + mensal;
+            if (m % stepM === 0 || m === meses) arr.push(s);
+          }
+          return arr;
+        };
+        const cBase = simCurva(taxaAa);
+        const cStress = simCurva(taxaAa + choqueAa);
+        const cCaut = simCurva(taxaAa - volAa * 0.6);
+        const maxV = Math.max(...cBase, ...cStress, ...cCaut, 100) * 1.08;
+        const n = Math.max(cBase.length, 2);
+        const x = (i) => 56 + (i / (n - 1)) * (784 - 56);
+        const y = (v) => 182 - (v / maxV) * (182 - 18);
+        const path = (arr) => arr.map((v, i) => `${i === 0 ? "M" : "L"} ${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ");
+        svgCen.innerHTML = `
+          <line x1="56" y1="182" x2="784" y2="182" stroke="${cGrid}" />
+          <path d="${path(cBase)}" fill="none" stroke="${cTot}" stroke-width="2.4" />
+          <path d="${path(cStress)}" fill="none" stroke="#dc2626" stroke-width="2.2" stroke-dasharray="5 4" />
+          <path d="${path(cCaut)}" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="3 3" />
+        `;
+      }
+    }
+
+    
+    let modo = "peso";
+    let ativos = [];
+    let fundos = [];
+    let cdbs = [];
+
+    const fmt = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    const parseNum = (val, fallback = 0) => {
+      if (val === undefined || val === null || val === "") return fallback;
+      const cleaned = String(val).replace("%", "").trim();
+      const n = parseFloat(cleaned.replace(",", "."));
+      return isNaN(n) ? fallback : n;
+    };
+
+    function escapeAttr(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function ajustarUnidadePrazo() {
+      const inp = document.getElementById("prazoValor");
+      const uni = document.getElementById("prazoUnidade").value;
+      const raw = parseInt(inp.value, 10);
+      if (!raw || raw < 1) {
+        renderCdbs();
+        simular();
+        return;
+      }
+      if (uni === "meses") {
+        inp.value = raw <= 50 ? raw * 12 : raw;
+      } else {
+        inp.value = Math.max(1, Math.round(raw / 12));
+      }
+      renderCdbs();
+      simular();
+    }
+
+    function atualizarTotalInicialDOM(i) {
+      const el = document.getElementById(`total-ini-${i}`);
+      if (!el || !ativos[i]) return;
+      const a = ativos[i];
+      if (modo === "cotas") el.value = fmt(a.cotas * a.preco);
+      else if (modo === "valor") el.value = fmt(a.valor);
+      else el.value = a.peso + "%";
+    }
+
+    function atualizarAtivo(i, campo, valorBruto) {
+      if (!ativos[i]) return;
+      if (campo === "nome") ativos[i].nome = valorBruto;
+      else if (campo === "preco") ativos[i].preco = Math.max(0, parseNum(valorBruto, 0));
+      else ativos[i][campo] = parseNum(valorBruto, 0);
+      atualizarTotalInicialDOM(i);
+    }
+
+    function atualizarFundo(i, campo, valorBruto) {
+      if (!fundos[i]) return;
+      if (campo === "nome") fundos[i].nome = valorBruto;
+      else if (campo === "precoCota") fundos[i].precoCota = Math.max(0, parseNum(valorBruto, 0));
+      else fundos[i][campo] = parseNum(valorBruto, 0);
+    }
+
+    function atualizarCdb(i, campo, valorBruto) {
+      if (!cdbs[i]) return;
+      if (campo === "nome" || campo === "tipo") {
+        cdbs[i][campo] = valorBruto;
+        if (campo === "tipo") renderCdbs();
+      } else {
+        cdbs[i][campo] = parseNum(valorBruto, 0);
+      }
+    }
+
+    function setModo(novoModo) {
+      modo = novoModo;
+      document.getElementById("modePeso").classList.toggle("active", modo === "peso");
+      document.getElementById("modeValor").classList.toggle("active", modo === "valor");
+      document.getElementById("modeCotas").classList.toggle("active", modo === "cotas");
+      document.getElementById("inicial").disabled = (modo !== "peso");
+
+      const desc = document.getElementById("modoDesc");
+      if (modo === "peso") {
+        desc.textContent = "O aporte inicial (Item 1) e os aportes mensais serão divididos pelo Peso (%) de cada ativo ou FII.";
+      } else if (modo === "valor") {
+        desc.textContent = "Você informa o Valor inicial já investido (R$) em cada ativo/FII; os aportes mensais seguem a mesma proporção.";
+      } else {
+        desc.textContent = "Você informa a Quantidade de cotas e o VALOR ATUAL (R$); os aportes mensais seguem a proporção inicial.";
+      }
+      renderAtivos();
+    }
+
+    function renderAtivos() {
+      const container = document.getElementById("ativos");
+      container.innerHTML = "";
+      if (ativos.length === 0) {
+        container.innerHTML = `<div class="empty-msg">Nenhum ativo ou FII adicionado. Clique em <strong>+ Adicionar ativo / FII</strong> para preencher.</div>`;
+        return;
+      }
+      ativos.forEach((a, i) => {
+        const div = document.createElement("div");
+        div.className = "asset-card";
+
+        let campoPrincipal = "";
+        if (modo === "peso") {
+          campoPrincipal = `
+            <div>
+              <label>Peso (%)</label>
+              <input type="number" min="0" max="100" step="1" value="${a.peso}" placeholder="0" oninput="atualizarAtivo(${i}, 'peso', this.value)" />
+              <span class="hint">Fatia da carteira</span>
+            </div>`;
+        } else if (modo === "valor") {
+          campoPrincipal = `
+            <div>
+              <label>Valor investido (R$)</label>
+              <input type="number" min="0" step="100" value="${a.valor}" placeholder="0" oninput="atualizarAtivo(${i}, 'valor', this.value)" />
+              <span class="hint">Total aplicado hoje</span>
+            </div>`;
+        } else {
+          campoPrincipal = `
+            <div>
+              <label>Qtd. de cotas</label>
+              <input type="number" min="0" step="0.01" value="${a.cotas}" placeholder="0" oninput="atualizarAtivo(${i}, 'cotas', this.value)" />
+              <span class="hint">Sua posição atual</span>
+            </div>`;
+        }
+
+        const totLabel = modo === "cotas" ? fmt(a.cotas * a.preco) : modo === "valor" ? fmt(a.valor) : a.peso + "%";
+
+        div.innerHTML = `
+          <div>
+            <label>TICKER</label>
+            <input type="text" value="${escapeAttr(a.nome)}" oninput="atualizarAtivo(${i}, 'nome', this.value)" placeholder="Ex.: VGIR11" />
+            <span class="hint">Topo do Status Invest</span>
+          </div>
+          ${campoPrincipal}
+          <div>
+            <label>VALOR ATUAL (R$)</label>
+            <input type="number" min="0" step="0.01" value="${a.preco}" placeholder="0.00" oninput="atualizarAtivo(${i}, 'preco', this.value)" />
+            <span class="hint">Caixa VALOR ATUAL</span>
+          </div>
+          <div>
+            <label>VALORIZAÇÃO (12M) %</label>
+            <input type="number" min="-100" max="500" step="0.1" value="${a.valorizacao}" placeholder="0.0" oninput="atualizarAtivo(${i}, 'valorizacao', this.value)" />
+            <span class="hint">Caixa VALORIZAÇÃO (12M)</span>
+          </div>
+          <div>
+            <label>DIVIDEND YIELD (%)</label>
+            <input type="number" min="0" max="200" step="0.1" value="${a.dy}" placeholder="0.0" oninput="atualizarAtivo(${i}, 'dy', this.value)" />
+            <span class="hint">Caixa DIVIDEND YIELD</span>
+          </div>
+          <div>
+            <label>Base inicial</label>
+            <input id="total-ini-${i}" type="text" disabled value="${totLabel}" />
+            <span class="hint">Calculado</span>
+          </div>
+          <button class="btn-del" onclick="removerAtivo(${i})" title="Remover ativo">✕</button>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function renderFundos() {
+      const container = document.getElementById("fundos");
+      container.innerHTML = "";
+      if (fundos.length === 0) {
+        container.innerHTML = `<div class="empty-msg">Nenhum fundo adicionado. Clique em <strong>+ Adicionar fundo</strong> para preencher.</div>`;
+        return;
+      }
+      fundos.forEach((f, i) => {
+        const div = document.createElement("div");
+        div.className = "fundo-card";
+        div.innerHTML = `
+          <div>
+            <label>NOME DO FUNDO</label>
+            <input type="text" value="${escapeAttr(f.nome)}" oninput="atualizarFundo(${i}, 'nome', this.value)" placeholder="Ex.: ITAU PRIVILEGE RF REF DI FIC FI" />
+            <span class="hint">Topo em Fundos</span>
+          </div>
+          <div>
+            <label>RENTABILIDADE (12M) %</label>
+            <input type="number" min="-100" max="500" step="0.05" value="${f.rentabilidade12m}" placeholder="0.00" oninput="atualizarFundo(${i}, 'rentabilidade12m', this.value)" />
+            <span class="hint">Card RENTABILIDADE (12M)</span>
+          </div>
+          <div>
+            <label>PREÇO DA COTA (R$)</label>
+            <input type="number" min="0" step="0.0001" value="${f.precoCota}" placeholder="0.0000" oninput="atualizarFundo(${i}, 'precoCota', this.value)" />
+            <span class="hint">Card PREÇO DA COTA</span>
+          </div>
+          <div>
+            <label>TAXA DE ADMINISTRAÇÃO %</label>
+            <input type="number" min="0" max="20" step="0.05" value="${f.taxaAdm}" placeholder="0.00" oninput="atualizarFundo(${i}, 'taxaAdm', this.value)" />
+            <span class="hint">Descontada da taxa</span>
+          </div>
+          <div>
+            <label>Base inicial (R$)</label>
+            <input type="number" min="0" step="100" value="${f.baseInicial}" placeholder="0" oninput="atualizarFundo(${i}, 'baseInicial', this.value)" />
+            <span class="hint">Aplicado no dia 0</span>
+          </div>
+          <div>
+            <label>Aporte mensal (R$)</label>
+            <input type="number" min="0" step="50" value="${f.aporteMensal}" placeholder="0" oninput="atualizarFundo(${i}, 'aporteMensal', this.value)" />
+            <span class="hint">Mensal no fundo</span>
+          </div>
+          <button class="btn-del" onclick="removerFundo(${i})" title="Remover fundo">✕</button>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function renderCdbs() {
+      const container = document.getElementById("cdbs");
+      container.innerHTML = "";
+      if (cdbs.length === 0) {
+        container.innerHTML = `<div class="empty-msg">Nenhum CDB adicionado. Clique em <strong>+ Adicionar CDB</strong> para preencher.</div>`;
+        return;
+      }
+      const rawPrazo = parseInt(document.getElementById("prazoValor").value, 10) || 12;
+      const uniPrazo = document.getElementById("prazoUnidade").value;
+      const mesesPrazo = uniPrazo === "anos" ? rawPrazo * 12 : rawPrazo;
+
+      cdbs.forEach((c, i) => {
+        const div = document.createElement("div");
+        div.className = "cdb-card";
+
+        let taxaCampo = "";
+        if (c.tipo === "pos") {
+          taxaCampo = `
+            <div>
+              <label>% do CDI</label>
+              <input type="number" min="0" max="300" step="1" value="${c.percentualCdi}" placeholder="100" oninput="atualizarCdb(${i}, 'percentualCdi', this.value)" />
+              <span class="hint">Ex.: 100, 110, 115</span>
+            </div>`;
+        } else if (c.tipo === "pre") {
+          taxaCampo = `
+            <div>
+              <label>Taxa fixa a.a. (%)</label>
+              <input type="number" min="0" max="100" step="0.1" value="${c.taxaAnual}" placeholder="0.0" oninput="atualizarCdb(${i}, 'taxaAnual', this.value)" />
+              <span class="hint">Ex.: 13.5</span>
+            </div>`;
+        } else {
+          taxaCampo = `
+            <div>
+              <label>IPCA + taxa (%)</label>
+              <input type="number" min="0" max="50" step="0.1" value="${c.spreadIpca}" placeholder="0.0" oninput="atualizarCdb(${i}, 'spreadIpca', this.value)" />
+              <span class="hint">Soma com inflação</span>
+            </div>`;
+        }
+
+        div.innerHTML = `
+          <div>
+            <label>Nome do CDB</label>
+            <input type="text" value="${escapeAttr(c.nome)}" oninput="atualizarCdb(${i}, 'nome', this.value)" placeholder="Ex.: CDB Liquidez Diária" />
+            <span class="hint">Identificação</span>
+          </div>
+          <div>
+            <label>Tipo</label>
+            <select onchange="atualizarCdb(${i}, 'tipo', this.value)">
+              <option value="pos" ${c.tipo === "pos" ? "selected" : ""}>Pós (% CDI)</option>
+              <option value="pre" ${c.tipo === "pre" ? "selected" : ""}>Prefixado</option>
+              <option value="ipca" ${c.tipo === "ipca" ? "selected" : ""}>IPCA+</option>
+            </select>
+            <span class="hint">Indexador</span>
+          </div>
+          ${taxaCampo}
+          <div>
+            <label>Base inicial (R$)</label>
+            <input type="number" min="0" step="100" value="${c.baseInicial}" placeholder="0" oninput="atualizarCdb(${i}, 'baseInicial', this.value)" />
+            <span class="hint">Aplicado no dia 0</span>
+          </div>
+          <div>
+            <label>Aporte mensal (R$)</label>
+            <input type="number" min="0" step="50" value="${c.aporteMensal}" placeholder="0" oninput="atualizarCdb(${i}, 'aporteMensal', this.value)" />
+            <span class="hint">Mensal no CDB</span>
+          </div>
+          <div>
+            <label>Alíquota IR aprox.</label>
+            <input type="text" disabled value="${aliquotaIr(mesesPrazo)}%" />
+            <span class="hint">Tabela regressiva</span>
+          </div>
+          <button class="btn-del" onclick="removerCdb(${i})" title="Remover CDB">✕</button>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function adicionarAtivo() {
+      ativos.push({ nome: "", peso: 0, valor: 0, cotas: 0, preco: 0, valorizacao: 0, dy: 0 });
+      renderAtivos();
+    }
+
+    function removerAtivo(i) {
+      ativos.splice(i, 1);
+      renderAtivos();
+      simular();
+    }
+
+    function adicionarFundo() {
+      fundos.push({ nome: "", rentabilidade12m: 0, precoCota: 0, taxaAdm: 0, baseInicial: 0, aporteMensal: 0 });
+      renderFundos();
+    }
+
+    function removerFundo(i) {
+      fundos.splice(i, 1);
+      renderFundos();
+      simular();
+    }
+
+    function adicionarCdb() {
+      cdbs.push({ nome: "", tipo: "pos", percentualCdi: 100, taxaAnual: 0, spreadIpca: 0, baseInicial: 0, aporteMensal: 0 });
+      renderCdbs();
+    }
+
+    function removerCdb(i) {
+      cdbs.splice(i, 1);
+      renderCdbs();
+      simular();
+    }
+
+    function aliquotaIr(meses) {
+      const dias = meses * 30;
+      if (dias <= 180) return 22.5;
+      if (dias <= 360) return 20.0;
+      if (dias <= 720) return 17.5;
+      return 15.0;
+    }
+
+    function desenharGrafico(serieLabels, serieTotal, serieFundos, serieCdb, serieInvestido, serieDiv) {
+      const svg = document.getElementById("grafico");
+      const W = 800, H = 280;
+      const padL = 72, padR = 18, padT = 18, padB = 30;
+      const maxVal = Math.max(...serieTotal, ...serieFundos, ...serieCdb, ...serieInvestido, ...serieDiv, 100) * 1.08;
+      const n = serieLabels.length;
+
+      const x = (idx) => padL + (n > 1 ? (idx / (n - 1)) * (W - padL - padR) : 0);
+      const y = (val) => H - padB - (val / maxVal) * (H - padT - padB);
+
+      let out = "";
+      for (let g = 0; g <= 4; g++) {
+        const val = (maxVal / 4) * g;
+        const gy = y(val);
+        out += `<line x1="${padL}" y1="${gy}" x2="${W - padR}" y2="${gy}" stroke="#334155" stroke-dasharray="4 4" />`;
+        const label = val >= 1000000 ? `R$ ${(val / 1000000).toFixed(1)}M` : val >= 1000 ? `R$ ${(val / 1000).toFixed(0)}k` : `R$ ${val.toFixed(0)}`;
+        out += `<text x="${padL - 8}" y="${gy + 4}" text-anchor="end" fill="#94a3b8" font-size="11">${label}</text>`;
+      }
+
+      const step = Math.max(1, Math.ceil(n / 8));
+      for (let i = 0; i < n; i += step) {
+        out += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" fill="#94a3b8" font-size="11">${serieLabels[i]}</text>`;
+      }
+      if ((n - 1) % step !== 0) {
+        out += `<text x="${x(n - 1)}" y="${H - 8}" text-anchor="middle" fill="#94a3b8" font-size="11">${serieLabels[n - 1]}</text>`;
+      }
+
+      const toPath = (arr) => arr.map((v, i) => `${i === 0 ? "M" : "L"} ${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ");
+
+      const cs = getComputedStyle(document.documentElement);
+      const cTotal = cs.getPropertyValue("--line-total").trim() || "#e2e8f0";
+      const cFundos = cs.getPropertyValue("--line-fundos").trim() || "#64748b";
+      const cCdb = cs.getPropertyValue("--line-cdb").trim() || "#94a3b8";
+      const cInv = cs.getPropertyValue("--line-inv").trim() || "#3b82f6";
+      const cDiv = cs.getPropertyValue("--line-div").trim() || "#d97706";
+      const cArea = cs.getPropertyValue("--area-total").trim() || "rgba(226,232,240,0.08)";
+      const cGrid = cs.getPropertyValue("--border").trim() || "#263248";
+      const cMuted = cs.getPropertyValue("--muted").trim() || "#93a3b8";
+
+      out = out.replaceAll('stroke="#334155"', `stroke="${cGrid}"`).replaceAll('fill="#94a3b8"', `fill="${cMuted}"`);
+      const areaTotal = `${toPath(serieTotal)} L ${x(n - 1)} ${H - padB} L ${x(0)} ${H - padB} Z`;
+      out += `<path d="${areaTotal}" fill="${cArea}" />`;
+      out += `<path d="${toPath(serieTotal)}" fill="none" stroke="${cTotal}" stroke-width="2.8" />`;
+      out += `<path d="${toPath(serieFundos)}" fill="none" stroke="${cFundos}" stroke-width="2.1" />`;
+      out += `<path d="${toPath(serieCdb)}" fill="none" stroke="${cCdb}" stroke-width="2.1" />`;
+      out += `<path d="${toPath(serieInvestido)}" fill="none" stroke="${cInv}" stroke-width="2.1" stroke-dasharray="6 4" />`;
+      out += `<path d="${toPath(serieDiv)}" fill="none" stroke="${cDiv}" stroke-width="2" />`;
+
+      svg.innerHTML = out;
+    }
+
+    function csColor(varName, fallback) {
+      return getComputedStyle(document.documentElement).getPropertyValue(varName).trim() || fallback;
+    }
+
+    function simular() {
+      const inicialGeral = parseNum(document.getElementById("inicial").value, 0);
+      const mensalGeral = parseNum(document.getElementById("mensal").value, 0);
+      const prazoValor = Math.max(1, parseInt(document.getElementById("prazoValor").value, 10) || 12);
+      const prazoUnidade = document.getElementById("prazoUnidade").value;
+      const meses = prazoUnidade === "anos" ? prazoValor * 12 : prazoValor;
+      const anosEquiv = meses / 12;
+      const cdiRef = parseNum(document.getElementById("cdiRef").value, 0);
+      const inflacao = parseNum(document.getElementById("inflacao").value, 0);
+      const reinvestir = document.getElementById("reinvestir").checked;
+      const recomprarAporteAtivos = document.getElementById("recomprarAporteAtivos").checked;
+      const descontarIrCdb = document.getElementById("descontarIrCdb").checked;
+
+      const aviso = document.getElementById("avisoPeso");
+      let baseValores = [];
+      if (ativos.length === 0) {
+        aviso.textContent = "";
+      } else if (modo === "peso") {
+        const somaPesos = ativos.reduce((acc, a) => acc + Math.max(0, a.peso), 0);
+        baseValores = ativos.map(a => somaPesos > 0 ? inicialGeral * (Math.max(0, a.peso) / somaPesos) : 0);
+        aviso.textContent = somaPesos > 0 && Math.abs(somaPesos - 100) > 0.01
+          ? `Atenção: a soma dos pesos está em ${somaPesos.toFixed(1)}%. O cálculo foi proporcionalizado automaticamente para 100%.`
+          : "";
+      } else if (modo === "valor") {
+        baseValores = ativos.map(a => Math.max(0, a.valor));
+        aviso.textContent = "";
+      } else {
+        baseValores = ativos.map(a => Math.max(0, a.cotas * a.preco));
+        aviso.textContent = "";
+      }
+
+      const somaInicial = baseValores.reduce((acc, v) => acc + v, 0);
+      const fracoes = ativos.map((_, i) => somaInicial > 0 ? baseValores[i] / somaInicial : 1 / Math.max(1, ativos.length));
+
+      const estadosAtivos = ativos.map((a, i) => {
+        const precoIni = Math.max(0.01, a.preco || 0.01);
+        const cotasIni = a.preco > 0 ? baseValores[i] / precoIni : 0;
+        return {
+          nome: a.nome || "Ativo",
+          preco: precoIni,
+          cotasIni,
+          cotas: cotasIni,
+          investido: baseValores[i],
+          aporteCaixa: 0,
+          divCaixa: 0,
+          divTotal: 0,
+          gMensal: Math.pow(1 + a.valorizacao / 100, 1 / 12) - 1,
+          dyMensal: Math.pow(1 + a.dy / 100, 1 / 12) - 1,
+          mensal: mensalGeral * fracoes[i],
+          taxaLabel: `DY ${a.dy.toFixed(1)}% · Val ${a.valorizacao.toFixed(1)}%`
+        };
+      });
+
+      const estadosFundos = fundos.map(f => {
+        const taxaLiquidaAa = Math.max(-50, f.rentabilidade12m - f.taxaAdm);
+        const cotaIni = Math.max(0.0001, f.precoCota || 0.0001);
+        const cotasIni = f.precoCota > 0 ? Math.max(0, f.baseInicial) / cotaIni : 0;
+        return {
+          nome: f.nome || "Fundo",
+          cota: cotaIni,
+          cotasIni,
+          cotas: cotasIni,
+          saldo: Math.max(0, f.baseInicial),
+          investido: Math.max(0, f.baseInicial),
+          aporteMensal: Math.max(0, f.aporteMensal),
+          iMensal: Math.pow(1 + taxaLiquidaAa / 100, 1 / 12) - 1,
+          taxaLabel: `12M ${f.rentabilidade12m.toFixed(2)}% · TxAdm ${f.taxaAdm.toFixed(2)}%`
+        };
+      });
+
+      const estadosCdb = cdbs.map(c => {
+        let taxaAa = c.taxaAnual;
+        let taxaLabel = `Prefixado ${c.taxaAnual.toFixed(1)}% a.a.`;
+        if (c.tipo === "pos") {
+          taxaAa = cdiRef * (c.percentualCdi / 100);
+          taxaLabel = `${c.percentualCdi.toFixed(0)}% CDI (~${taxaAa.toFixed(2)}% a.a.)`;
+        } else if (c.tipo === "ipca") {
+          taxaAa = ((1 + inflacao / 100) * (1 + c.spreadIpca / 100) - 1) * 100;
+          taxaLabel = `IPCA + ${c.spreadIpca.toFixed(1)}% (~${taxaAa.toFixed(2)}% a.a.)`;
+        }
+        return {
+          nome: c.nome || "CDB",
+          tipo: c.tipo,
+          taxaLabel,
+          saldo: Math.max(0, c.baseInicial),
+          investido: Math.max(0, c.baseInicial),
+          aporteMensal: Math.max(0, c.aporteMensal),
+          iMensal: Math.pow(1 + Math.max(0, taxaAa) / 100, 1 / 12) - 1
+        };
+      });
+
+      const somaFundosIni = estadosFundos.reduce((s, f) => s + f.saldo, 0);
+      const somaCdbIni = estadosCdb.reduce((s, c) => s + c.saldo, 0);
+
+      const plotarMensal = meses <= 36;
+      const serieLabels = [plotarMensal ? "Mês 0" : "Ano 0"];
+      const serieTotal = [somaInicial + somaFundosIni + somaCdbIni];
+      const serieFundos = [somaFundosIni];
+      const serieCdb = [somaCdbIni];
+      const serieInvestido = [somaInicial + somaFundosIni + somaCdbIni];
+      const serieDiv = [0];
+
+      for (let m = 1; m <= meses; m++) {
+        let atvTot = 0, atvInv = 0, divAcum = 0;
+        estadosAtivos.forEach(st => {
+          st.preco *= (1 + st.gMensal);
+          if (st.mensal > 0) {
+            st.investido += st.mensal;
+            if (recomprarAporteAtivos) st.cotas += st.mensal / st.preco;
+            else st.aporteCaixa += st.mensal;
+          }
+          const divMes = st.cotas * st.preco * st.dyMensal;
+          st.divTotal += divMes;
+          if (reinvestir) st.cotas += divMes / st.preco;
+          else st.divCaixa += divMes;
+
+          atvTot += st.cotas * st.preco + st.divCaixa + st.aporteCaixa;
+          atvInv += st.investido;
+          divAcum += st.divTotal;
+        });
+
+        let fndTot = 0, fndInv = 0;
+        estadosFundos.forEach(f => {
+          f.cota *= (1 + f.iMensal);
+          f.saldo *= (1 + f.iMensal);
+          if (f.aporteMensal > 0) {
+            f.cotas += f.aporteMensal / f.cota;
+            f.saldo += f.aporteMensal;
+            f.investido += f.aporteMensal;
+          }
+          fndTot += f.saldo;
+          fndInv += f.investido;
+        });
+
+        let cdbTot = 0, cdbInv = 0;
+        estadosCdb.forEach(c => {
+          c.saldo *= (1 + c.iMensal);
+          if (c.aporteMensal > 0) {
+            c.saldo += c.aporteMensal;
+            c.investido += c.aporteMensal;
+          }
+          cdbTot += c.saldo;
+          cdbInv += c.investido;
+        });
+
+        if (plotarMensal || m % 12 === 0 || m === meses) {
+          serieLabels.push(plotarMensal ? `Mês ${m}` : `Ano ${(m / 12).toFixed(m % 12 === 0 ? 0 : 1)}`);
+          serieTotal.push(atvTot + fndTot + cdbTot);
+          serieFundos.push(fndTot);
+          serieCdb.push(cdbTot);
+          serieInvestido.push(atvInv + fndInv + cdbInv);
+          serieDiv.push(divAcum);
+        }
+      }
+
+      const irAliq = aliquotaIr(meses) / 100;
+      let totalIrCdb = 0;
+      let cdbLiquidoTotal = 0;
+      estadosCdb.forEach(c => {
+        const rendimento = Math.max(0, c.saldo - c.investido);
+        const ir = descontarIrCdb ? rendimento * irAliq : 0;
+        totalIrCdb += ir;
+        c.ir = ir;
+        c.liquido = c.saldo - ir;
+        cdbLiquidoTotal += c.liquido;
+      });
+
+      const atvInvTotal = estadosAtivos.reduce((s, st) => s + st.investido, 0);
+      const atvFinalTotal = estadosAtivos.reduce((s, st) => s + st.cotas * st.preco + st.divCaixa + st.aporteCaixa, 0);
+      const totalDividendos = estadosAtivos.reduce((s, st) => s + st.divTotal, 0);
+      const fndInvTotal = estadosFundos.reduce((s, f) => s + f.investido, 0);
+      const fndFinalTotal = estadosFundos.reduce((s, f) => s + f.saldo, 0);
+      const cdbInvTotal = estadosCdb.reduce((s, c) => s + c.investido, 0);
+
+      const totalInvestido = atvInvTotal + fndInvTotal + cdbInvTotal;
+      const totalFinal = atvFinalTotal + fndFinalTotal + cdbLiquidoTotal;
+
+      document.getElementById("kpiInvestido").textContent = fmt(totalInvestido);
+      document.getElementById("kpiFinal").textContent = fmt(totalFinal);
+      document.getElementById("kpiDivTotal").textContent = fmt(totalDividendos);
+      document.getElementById("kpiIrCdb").textContent = fmt(totalIrCdb);
+
+      const valorReal = totalFinal / Math.pow(1 + inflacao / 100, anosEquiv);
+      document.getElementById("kpiReal").textContent = (inflacao > 0 && totalFinal > 0)
+        ? `Poder de compra estimado hoje (prazo de ${meses} meses, descontando ${inflacao}% a.a. de inflação): ${fmt(valorReal)}`
+        : "";
+
+      const tbody = document.getElementById("tabelaResultado");
+      tbody.innerHTML = "";
+
+      estadosAtivos.forEach(st => {
+        const valorCotas = st.cotas * st.preco;
+        const totAtivo = valorCotas + st.divCaixa + st.aporteCaixa;
+        const caixaLabel = st.aporteCaixa > 0
+          ? `${fmt(st.divCaixa)} div + ${fmt(st.aporteCaixa)} ap.`
+          : `${fmt(st.divCaixa)} (caixa)`;
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><span class="badge-rv">Ativo/FII</span></td>
+          <td>${escapeAttr(st.nome)}</td>
+          <td>${st.taxaLabel}</td>
+          <td>${fmt(st.investido)}</td>
+          <td>${fmt(valorCotas)} (${st.cotas.toFixed(1)} cotas)</td>
+          <td style="color: var(--muted);">${caixaLabel}</td>
+          <td><strong style="color: var(--text);">${fmt(totAtivo)}</strong></td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      estadosFundos.forEach(f => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><span class="badge-fundo">Fundo</span></td>
+          <td>${escapeAttr(f.nome)}</td>
+          <td>${f.taxaLabel}</td>
+          <td>${fmt(f.investido)}</td>
+          <td>${fmt(f.saldo)} (${f.cotas.toFixed(1)} cotas)</td>
+          <td style="color: var(--muted);">—</td>
+          <td><strong style="color: var(--text);">${fmt(f.saldo)}</strong></td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      estadosCdb.forEach(c => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><span class="badge-cdb">CDB</span></td>
+          <td>${escapeAttr(c.nome)}</td>
+          <td>${c.taxaLabel}</td>
+          <td>${fmt(c.investido)}</td>
+          <td>${fmt(c.saldo)} (bruto)</td>
+          <td style="color: var(--muted);">-${fmt(c.ir)} IR</td>
+          <td><strong style="color: var(--text);">${fmt(c.liquido)}</strong></td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      desenharGrafico(serieLabels, serieTotal, serieFundos, serieCdb, serieInvestido, serieDiv);
+      const svgAR = document.getElementById("graficoAlocacaoRenda");
+      if (svgAR) {
+        const rendaMensalRegra4 = (totalFinal * 0.04) / 12;
+        const rendaMensalDiv = totalDividendos / Math.max(1, meses);
+        const barras = [
+          { label: "Ativos/FIIs", val: atvFinalTotal, cor: csColor("--line-total", "#0f172a") },
+          { label: "Fundos", val: fndFinalTotal, cor: csColor("--line-fundos", "#475569") },
+          { label: "CDBs", val: cdbLiquidoTotal, cor: csColor("--line-cdb", "#64748b") },
+          { label: "Renda 4%/a (mês)", val: rendaMensalRegra4 * 120, cor: csColor("--line-div", "#b45309") }
+        ];
+        const maxB = Math.max(...barras.map(b => b.val), 1);
+        const baseY = 172;
+        svgAR.innerHTML =
+          `<line x1="48" y1="${baseY}" x2="760" y2="${baseY}" stroke="${csColor("--border", "#cbd5e1")}" />` +
+          barras.map((b, i) => {
+            const x = 75 + i * 175;
+            const h = Math.max(4, (b.val / maxB) * 130);
+            const sub = i === 3 ? `${fmt(rendaMensalRegra4)}/mês · div méd ${fmt(rendaMensalDiv)}/mês` : fmt(b.val);
+            return `
+              <rect x="${x}" y="${baseY - h}" width="115" height="${h}" rx="6" fill="${b.cor}" />
+              <text x="${x + 57}" y="${baseY - h - 7}" text-anchor="middle" fill="currentColor" font-size="10.5">${sub}</text>
+              <text x="${x + 57}" y="${baseY + 22}" text-anchor="middle" fill="${csColor("--muted", "#64748b")}" font-size="12">${b.label}</text>
+            `;
+          }).join("");
+      }
+    }
+
+    function setTema(tema) {
+      const escolhido = tema === "light" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", escolhido);
+      try { localStorage.setItem("simulador_tema", escolhido); } catch (e) {}
+      const tl = document.getElementById("hdrLight"); if (tl) tl.classList.toggle("active", escolhido === "light");
+      const td = document.getElementById("hdrDark"); if (td) td.classList.toggle("active", escolhido === "dark");
+      simular();
+    }
+
+    
+  
+
+    let temaBoot = "light";
+    let modoBoot = "leigos";
+    try {
+      const t = localStorage.getItem("simulador_tema");
+      if (t === "light" || t === "dark") temaBoot = t;
+      const m = localStorage.getItem("simulador_modo_app");
+      if (m === "leigos" || m === "experiente" || m === "financas") modoBoot = m;
+    } catch (e) {}
+    document.documentElement.setAttribute("data-theme", temaBoot);
+    document.getElementById("hdrLight").classList.toggle("active", temaBoot === "light");
+    document.getElementById("hdrDark").classList.toggle("active", temaBoot === "dark");
+    setModo("peso");
+    renderFundos();
+    renderCdbs();
+    setModoApp(modoBoot);
+
+    function setLabTab(id, btn) {
+      document.querySelectorAll(".lab-panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".lab-tab").forEach(b => b.classList.remove("active"));
+      const panel = document.getElementById("lab-" + id);
+      if (panel) panel.classList.add("active");
+      if (btn) btn.classList.add("active");
+      try {
+      if (location.hash && location.hash.startsWith("#fin=")) {
+        const raw = decodeURIComponent(escape(atob(location.hash.slice(5))));
+        const parsed = JSON.parse(raw);
+        aplicarEstadoFinancas(parsed.financas || parsed);
+      } else {
+        carregarFinancasLocal();
+        carregarPreferenciaVinculo();
+      }
+    } catch (e) {}
+    calcularFinancas();
+    atualizarLaboratorioOffline();
+    calcularFinancas();
+    setModoApp(modoBoot);
+    }
+
+    function calcularLeigosSimplesLab() {
+      const fmtL = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      const inicial = Math.max(0, parseFloat(document.getElementById("lInicial").value) || 0);
+      const rawPrazo = Math.max(1, parseInt(document.getElementById("lPrazoValor").value, 10) || 1);
+      const uni = document.getElementById("lPrazoUnidade").value;
+      const meses = uni === "anos" ? Math.min(600, rawPrazo * 12) : Math.min(600, rawPrazo);
+      const taxaAa = Math.max(0, parseFloat(document.getElementById("lTaxa").value) || 0);
+      const volAa = Math.max(0, parseFloat(document.getElementById("lVol")?.value) || 0);
+      const choque = parseFloat(document.getElementById("lEstresse")?.value) || 0;
+      const meta = Math.max(1000, parseFloat(document.getElementById("lMetaSimples")?.value) || 250000);
+
+      const calc = (taxa, aporte) => {
+        const iM = Math.pow(1 + Math.max(0, taxa) / 100, 1 / 12) - 1;
+        const ap = Math.max(0, parseFloat(document.getElementById("lMensal").value) || 0);
+        let s = inicial;
+        for (let m = 1; m <= meses; m++) s = s * (1 + iM) + (aporte !== undefined ? aporte : ap);
+        return s;
+      };
+
+      document.getElementById("lSimP10").textContent = fmtL(calc(taxaAa - volAa * 0.6));
+      document.getElementById("lSimStress").textContent = fmtL(calc(taxaAa + choque));
+
+      let lo = 0, hi = Math.max(500, meta / Math.max(1, meses));
+      while (calc(taxaAa, hi) < meta && hi < 1e7) hi *= 2;
+      for (let k = 0; k < 35; k++) {
+        const mid = (lo + hi) / 2;
+        if (calc(taxaAa, mid) >= meta) hi = mid; else lo = mid;
+      }
+      document.getElementById("lSimMeta").textContent = fmtL((lo + hi) / 2);
+    }
+
+    const _setModoAppOrig = setModoApp;
+    setModoApp = function(modoApp) {
+      _setModoAppOrig(modoApp);
+      const lab = document.getElementById("labOffline");
+      if (lab) lab.style.display = modoApp === "experiente" ? "block" : "none";
+      if (modoApp === "leigos") calcularLeigosSimplesLab();
+      if (modoApp === "financas") {
+        if (typeof renderPlanilhaGastos === "function") renderPlanilhaGastos();
+        if (typeof calcularFinancas === "function") calcularFinancas();
+      }
+    };
+    const _calcLeigosPrev = calcularLeigos;
+    calcularLeigos = function() {
+      _calcLeigosPrev();
+      if (typeof calcularLeigosSimplesLab === "function") calcularLeigosSimplesLab();
+    };
+
+    function coletarEstadoApp() {
+      return {
+        modoApp: document.getElementById("viewExperiente").classList.contains("active") ? "experiente" : "leigos",
+        leigos: {
+          inicial: parseFloat(document.getElementById("lInicial").value) || 0,
+          mensal: parseFloat(document.getElementById("lMensal").value) || 0,
+          prazoValor: parseInt(document.getElementById("lPrazoValor").value, 10) || 1,
+          prazoUnidade: document.getElementById("lPrazoUnidade").value,
+          taxa: parseFloat(document.getElementById("lTaxa").value) || 0,
+          periodoTaxa: document.getElementById("lPeriodoTaxa")?.value || "anual",
+          cdiRef: parseFloat(document.getElementById("lCdiRef")?.value) || 0,
+          inflacao: parseFloat(document.getElementById("lInflacao").value) || 0,
+          reinvestir: document.getElementById("lReinvestir").checked
+        },
+        financas: {
+          renda: parseFloat(document.getElementById("fRenda")?.value) || 0,
+          fixos: parseFloat(document.getElementById("fFixos")?.value) || 0,
+          variaveis: parseFloat(document.getElementById("fVariaveis")?.value) || 0,
+          divParc: parseFloat(document.getElementById("fDividasParc")?.value) || 0,
+          reserva: parseFloat(document.getElementById("fReserva")?.value) || 0,
+          saldoDiv: parseFloat(document.getElementById("fSaldoDivida")?.value) || 0,
+          jurosDiv: parseFloat(document.getElementById("fJurosDivida")?.value) || 0,
+          horizonte: parseInt(document.getElementById("fHorizonte")?.value, 10) || 10,
+          retornoAlvo: parseFloat(document.getElementById("fRetornoAlvo")?.value) || 10.5,
+          yieldRenda: parseFloat(document.getElementById("fYieldRenda")?.value) || 8
+        },
+        experiente: {
+          inicial: parseNum(document.getElementById("inicial").value, 0),
+          mensal: parseNum(document.getElementById("mensal").value, 0),
+          prazoValor: parseInt(document.getElementById("prazoValor").value, 10) || 10,
+          prazoUnidade: document.getElementById("prazoUnidade").value,
+          cdiRef: parseNum(document.getElementById("cdiRef").value, 0),
+          inflacao: parseNum(document.getElementById("inflacao").value, 0),
+          reinvestir: document.getElementById("reinvestir").checked,
+          descontarIrCdb: document.getElementById("descontarIrCdb").checked,
+          modo,
+          ativos,
+          fundos,
+          cdbs
+        }
+      };
+    }
+
+    function obterParametrosBase() {
+      const st = coletarEstadoApp();
+      if (st.modoApp === "experiente") {
+        const meses = st.experiente.prazoUnidade === "anos" ? st.experiente.prazoValor * 12 : st.experiente.prazoValor;
+        const finalTxt = document.getElementById("kpiFinal").textContent || "R$ 0,00";
+        const invTxt = document.getElementById("kpiInvestido").textContent || "R$ 0,00";
+        const irTxt = document.getElementById("kpiIrCdb").textContent || "R$ 0,00";
+        const parseBRL = (s) => {
+          const clean = String(s).replace(/[^0-9,-]/g, "").replace(/\./g, "").replace(",", ".");
+          return parseFloat(clean) || 0;
+        };
+        const totalFinal = parseBRL(finalTxt);
+        const totalInv = parseBRL(invTxt);
+        const irTotal = parseBRL(irTxt);
+        const taxaEfetivaAa = meses > 0 && totalInv > 0 ? (Math.pow(Math.max(0.01, totalFinal / totalInv), 12 / meses) - 1) * 100 : 10;
+        return { inicial: st.experiente.inicial, mensal: st.experiente.mensal, meses, taxaAa: Math.max(0, Math.min(40, taxaEfetivaAa)), inflacaoAa: st.experiente.inflacao, totalFinal, totalInv, irTotal };
+      }
+      const l = st.leigos;
+      const meses = l.prazoUnidade === "anos" ? l.prazoValor * 12 : l.prazoValor;
+      const iMensal = l.periodoTaxa === "mensal" ? l.taxa / 100 : Math.pow(1 + l.taxa / 100, 1 / 12) - 1;
+      const taxaAa = (Math.pow(1 + iMensal, 12) - 1) * 100;
+      let saldo = l.inicial, caixa = 0, bolso = l.inicial;
+      for (let m = 1; m <= meses; m++) {
+        const r = saldo * iMensal;
+        if (l.reinvestir) saldo += r; else caixa += r;
+        saldo += l.mensal; bolso += l.mensal;
+      }
+      const totalFinal = saldo + caixa;
+      return { inicial: l.inicial, mensal: l.mensal, meses, taxaAa, inflacaoAa: l.inflacao, totalFinal, totalInv: bolso, irTotal: 0 };
+    }
+
+    function rodarMonteCarlo() {
+      const base = obterParametrosBase();
+      const seed = parseInt(document.getElementById("mcSeed").value, 10) || 1;
+      const runs = Math.max(50, Math.min(3000, parseInt(document.getElementById("mcRuns").value, 10) || 400));
+      const volAa = Math.max(0, parseFloat(document.getElementById("mcVol").value) || 0) / 100;
+      const meta = Math.max(0, parseFloat(document.getElementById("mcMeta").value) || 0);
+      const statusEl = document.getElementById("labStatus");
+      statusEl.textContent = "Calculando em Worker...";
+
+      const workerCode = `
+        function mulberry32(a) {
+          return function() {
+            let t = a += 0x6D2B79F5;
+            t = Math.imul(t ^ t >>> 15, t | 1);
+            t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+            return ((t ^ t >>> 14) >>> 0) / 4294967296;
+          };
+        }
+        function randn(rng) {
+          const u1 = Math.max(1e-9, rng());
+          const u2 = rng();
+          return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+        }
+        self.onmessage = function(e) {
+          const { inicial, mensal, meses, taxaAa, volAa, runs, seed, meta } = e.data;
+          const rng = mulberry32(seed >>> 0);
+          const muM = Math.pow(1 + taxaAa / 100, 1 / 12) - 1;
+          const sigM = volAa / Math.sqrt(12);
+          const finais = [];
+          const checkpoints = Math.min(12, Math.max(1, meses));
+          const curves = Array.from({ length: checkpoints + 1 }, () => []);
+          let hits = 0;
+
+          for (let r = 0; r < runs; r++) {
+            let s = inicial;
+            curves[0].push(s);
+            let cIdx = 1;
+            for (let m = 1; m <= meses; m++) {
+              const choque = muM + sigM * randn(rng);
+              s = Math.max(0, s * (1 + choque) + mensal);
+              if (m === Math.round((cIdx * meses) / checkpoints) && cIdx <= checkpoints) {
+                curves[cIdx].push(s);
+                cIdx++;
+              }
+            }
+            finais.push(s);
+            if (s >= meta) hits++;
+          }
+          finais.sort((a, b) => a - b);
+          const pct = (arr, p) => arr[Math.min(arr.length - 1, Math.floor(arr.length * p))];
+          const p10Curve = curves.map(arr => pct([...arr].sort((a,b)=>a-b), 0.1));
+          const p50Curve = curves.map(arr => pct([...arr].sort((a,b)=>a-b), 0.5));
+          const p90Curve = curves.map(arr => pct([...arr].sort((a,b)=>a-b), 0.9));
+          self.postMessage({
+            p10: pct(finais, 0.1),
+            p50: pct(finais, 0.5),
+            p90: pct(finais, 0.9),
+            prob: (hits / runs) * 100,
+            p10Curve, p50Curve, p90Curve
+          });
+        };
+      `;
+      const blob = new Blob([workerCode], { type: "application/javascript" });
+      const url = URL.createObjectURL(blob);
+      const worker = new Worker(url);
+      worker.onmessage = (ev) => {
+        const d = ev.data;
+        document.getElementById("mcP10").textContent = fmt(d.p10);
+        document.getElementById("mcP50").textContent = fmt(d.p50);
+        document.getElementById("mcP90").textContent = fmt(d.p90);
+        document.getElementById("mcProb").textContent = d.prob.toFixed(1) + "%";
+        desenharMcChart(d.p10Curve, d.p50Curve, d.p90Curve);
+        statusEl.textContent = "Monte Carlo concluído (seed " + seed + ")";
+        worker.terminate();
+        URL.revokeObjectURL(url);
+      };
+      worker.postMessage({ ...base, volAa, runs, seed, meta });
+    }
+
+    function desenharMcChart(p10, p50, p90) {
+      const svg = document.getElementById("mcChart");
+      const W = 800, H = 230, padL = 64, padR = 14, padT = 14, padB = 24;
+      const maxV = Math.max(...p90, 100) * 1.08;
+      const n = p50.length;
+      const x = (i) => padL + (n > 1 ? (i / (n - 1)) * (W - padL - padR) : 0);
+      const y = (v) => H - padB - (v / maxV) * (H - padT - padB);
+      const path = (arr) => arr.map((v, i) => `${i === 0 ? "M" : "L"} ${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ");
+      const cs = getComputedStyle(document.documentElement);
+      const cMain = cs.getPropertyValue("--line-total").trim() || "#0f172a";
+      const cSub = cs.getPropertyValue("--line-inv").trim() || "#2563eb";
+      const cGrid = cs.getPropertyValue("--border").trim() || "#cbd5e1";
+      svg.innerHTML = `
+        <line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="${cGrid}" />
+        <path d="${path(p90)}" fill="none" stroke="${cSub}" stroke-width="1.8" stroke-dasharray="4 3" />
+        <path d="${path(p50)}" fill="none" stroke="${cMain}" stroke-width="2.6" />
+        <path d="${path(p10)}" fill="none" stroke="#d97706" stroke-width="1.8" stroke-dasharray="4 3" />
+      `;
+    }
+
+    function rodarStressESaque() {
+      const base = obterParametrosBase();
+      const presetEl = document.getElementById("stPreset");
+      const preset = presetEl ? presetEl.value : "base";
+      const sqMensal = Math.max(0, parseFloat(document.getElementById("sqMensal")?.value) || 0);
+      const sqMeses = Math.max(1, parseInt(document.getElementById("sqMeses")?.value, 10) || 120);
+      const regra = document.getElementById("sqRegra")?.value || "fifo";
+
+      const cenarios = [
+        { id: "base", nome: "Base (sem choque)", choque: 0 },
+        { id: "juros_inflacao", nome: "Choque Juros + Inflação", choque: -2.0 },
+        { id: "decada_perdida", nome: "Década perdida RV", choque: -4.0 },
+        { id: "compressao_dy", nome: "Compressão DY FIIs", choque: -2.5 }
+      ];
+      const atual = cenarios.find(c => c.id === preset) || cenarios[0];
+
+      const simCenario = (taxaAa) => {
+        const iM = Math.pow(1 + Math.max(0, taxaAa) / 100, 1 / 12) - 1;
+        let s = base.inicial;
+        const curva = [s];
+        for (let m = 1; m <= base.meses; m++) {
+          s = s * (1 + iM) + base.mensal;
+          if (m % Math.max(1, Math.ceil(base.meses / 12)) === 0 || m === base.meses) curva.push(s);
+        }
+        return { final: s, curva };
+      };
+
+      const baseSim = simCenario(base.taxaAa);
+      const taxaStressAa = Math.max(0, base.taxaAa + atual.choque);
+      const stressSim = simCenario(taxaStressAa);
+      const iM = Math.pow(1 + taxaStressAa / 100, 1 / 12) - 1;
+
+      let lotes = [{ valor: stressSim.final, ir: regra === "fifo" ? 0.15 : 0.20 }];
+      let mesesSuportados = 0;
+      let irAcum = 0;
+
+      for (let m = 1; m <= sqMeses; m++) {
+        lotes.forEach(l => l.valor *= (1 + iM));
+        const totalAtual = lotes.reduce((s, l) => s + l.valor, 0);
+        if (totalAtual <= 0.01) break;
+        let retirar = Math.min(sqMensal, totalAtual);
+        if (regra === "fifo") {
+          for (const l of lotes) {
+            if (retirar <= 0) break;
+            const take = Math.min(l.valor, retirar);
+            l.valor -= take;
+            retirar -= take;
+            irAcum += take * 0.15 * 0.35;
+          }
+        } else {
+          const fator = totalAtual > 0 ? retirar / totalAtual : 0;
+          lotes.forEach(l => { l.valor *= (1 - fator); });
+          irAcum += retirar * 0.20 * 0.35;
+        }
+        mesesSuportados = m;
+      }
+
+      const restante = lotes.reduce((s, l) => s + l.valor, 0);
+      const impacto = stressSim.final - baseSim.final;
+
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setTxt("stBase", fmt(baseSim.final));
+      setTxt("stFinal", fmt(stressSim.final));
+      setTxt("stImpacto", (impacto >= 0 ? "+" : "") + fmt(impacto));
+      setTxt("stTaxaBase", base.taxaAa.toFixed(2) + "% a.a.");
+      setTxt("stTaxaStress", taxaStressAa.toFixed(2) + "% a.a.");
+      setTxt("sqDuracao", mesesSuportados + " meses");
+      setTxt("sqRestante", fmt(restante));
+      setTxt("sqIrFifo", fmt(irAcum));
+      setTxt("stResumo", `${atual.nome}: ${impacto < 0 ? "queda" : "variação"} de ${fmt(Math.abs(impacto))} no fim do prazo.`);
+
+      const svg = document.getElementById("stChart");
+      if (svg) {
+        const W = 800, H = 230, padL = 64, padR = 16, padT = 16, padB = 26;
+        const maxV = Math.max(...baseSim.curva, ...stressSim.curva, 100) * 1.08;
+        const n = Math.max(baseSim.curva.length, stressSim.curva.length, 2);
+        const x = (i) => padL + (i / (n - 1)) * (W - padL - padR);
+        const y = (v) => H - padB - (v / maxV) * (H - padT - padB);
+        const toPath = (arr) => arr.map((v, i) => `${i === 0 ? "M" : "L"} ${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ");
+        const cs = getComputedStyle(document.documentElement);
+        const cBase = cs.getPropertyValue("--line-total").trim() || "#0f172a";
+        const cGrid = cs.getPropertyValue("--border").trim() || "#cbd5e1";
+        svg.innerHTML = `
+          <line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="${cGrid}" />
+          <path d="${toPath(baseSim.curva)}" fill="none" stroke="${cBase}" stroke-width="2.5" />
+          <path d="${toPath(stressSim.curva)}" fill="none" stroke="#dc2626" stroke-width="2.5" stroke-dasharray="6 4" />
+        `;
+      }
+
+      const tbody = document.getElementById("stTabela");
+      if (tbody) {
+        tbody.innerHTML = cenarios.map(c => {
+          const tC = Math.max(0, base.taxaAa + c.choque);
+          const sC = simCenario(tC).final;
+          const diff = sC - baseSim.final;
+          const mark = c.id === preset ? " <strong>(ativo)</strong>" : "";
+          return `<tr>
+            <td>${c.nome}${mark}</td>
+            <td>${tC.toFixed(2)}% a.a.</td>
+            <td>${fmt(sC)}</td>
+            <td>${diff === 0 ? "—" : (diff > 0 ? "+" : "") + fmt(diff)}</td>
+          </tr>`;
+        }).join("");
+      }
+    }
+
+    function calcularMetaReversa() {
+      const base = obterParametrosBase();
+      const alvo = Math.max(1000, parseFloat(document.getElementById("metaAlvo").value) || 500000);
+      const reaj = Math.max(0, parseFloat(document.getElementById("reajAporte").value) || 0) / 100;
+      const iM = Math.pow(1 + base.taxaAa / 100, 1 / 12) - 1;
+
+      const simularComAporte = (aporteBase) => {
+        let s = base.inicial;
+        for (let m = 1; m <= base.meses; m++) {
+          const anoIdx = Math.floor((m - 1) / 12);
+          const ap = aporteBase * Math.pow(1 + reaj, anoIdx);
+          s = s * (1 + iM) + ap;
+        }
+        return s;
+      };
+
+      let lo = 0, hi = Math.max(1000, alvo / Math.max(1, base.meses));
+      while (simularComAporte(hi) < alvo && hi < 1e7) hi *= 2;
+      for (let k = 0; k < 45; k++) {
+        const mid = (lo + hi) / 2;
+        if (simularComAporte(mid) >= alvo) hi = mid; else lo = mid;
+      }
+      const aporteNec = (lo + hi) / 2;
+      document.getElementById("metaAporteNec").textContent = fmt(aporteNec);
+      document.getElementById("metaGap").textContent = fmt(aporteNec - base.mensal);
+
+      const freq = document.getElementById("rebalFreq").value;
+      const somaPesos = ativos.reduce((acc, a) => acc + Math.max(0, a.peso || 0), 0);
+      if (ativos.length > 0 && somaPesos > 0) {
+        const alvoPct = 100 / ativos.length;
+        const drift = ativos.reduce((acc, a) => acc + Math.abs((a.peso / somaPesos) * 100 - alvoPct), 0) / ativos.length;
+        document.getElementById("rebalDrift").textContent = drift.toFixed(1) + "%";
+        const maisAbaixo = [...ativos].sort((a, b) => a.peso - b.peso)[0];
+        document.getElementById("rebalSugestao").textContent =
+          `Modo ${freq === "anual" ? "Rebalanceamento Anual (só compra)" : "Buy & Hold"}: priorize aportes no ativo de menor peso (${maisAbaixo.nome || "Ativo"}).`;
+      } else {
+        document.getElementById("rebalDrift").textContent = "0,0%";
+        document.getElementById("rebalSugestao").textContent = "Adicione ativos no modo Experiente para ver sugestão de compra sem venda.";
+      }
+    }
+
+    function atualizarAtribuicaoEAlertas() {
+      const base = obterParametrosBase();
+      const anos = base.meses / 12;
+      const valorReal = base.totalFinal / Math.pow(1 + base.inflacaoAa / 100, anos);
+      const perdaInflacao = Math.max(0, base.totalFinal - valorReal);
+      const juros = Math.max(0, base.totalFinal - base.totalInv + base.irTotal);
+
+      document.getElementById("atBolso").textContent = fmt(base.totalInv);
+      document.getElementById("atJuros").textContent = fmt(juros);
+      document.getElementById("atIr").textContent = fmt(base.irTotal);
+      document.getElementById("atInflacao").textContent = fmt(perdaInflacao);
+
+      const svg = document.getElementById("attrChart");
+      const itens = [
+        { label: "Aporte", val: base.totalInv, color: "#2563eb" },
+        { label: "Juros", val: juros, color: "#0f172a" },
+        { label: "IR CDB", val: base.irTotal, color: "#dc2626" },
+        { label: "Inflação", val: perdaInflacao, color: "#d97706" }
+      ];
+      const maxV = Math.max(...itens.map(i => i.val), 1);
+      const W = 800, H = 230, baseY = 185;
+      svg.innerHTML = itens.map((it, idx) => {
+        const barW = 120;
+        const x = 90 + idx * 175;
+        const h = Math.max(4, (it.val / maxV) * 145);
+        return `
+          <rect x="${x}" y="${baseY - h}" width="${barW}" height="${h}" rx="6" fill="${it.color}" />
+          <text x="${x + barW / 2}" y="${baseY + 22}" text-anchor="middle" fill="#64748b" font-size="12">${it.label}</text>
+          <text x="${x + barW / 2}" y="${baseY - h - 8}" text-anchor="middle" fill="currentColor" font-size="11">${fmt(it.val)}</text>
+        `;
+      }).join("");
+
+      const alerts = [];
+      if (base.inflacaoAa > base.taxaAa) alerts.push({ warn: true, txt: "Alerta: inflação estimada supera a rentabilidade nominal informada." });
+      if (cdbs.some(c => c.tipo === "pos") && (parseNum(document.getElementById("cdiRef").value, 0) === 0)) {
+        alerts.push({ warn: true, txt: "Alerta: há CDB pós-fixado no modo Experiente, mas o CDI de referência está em 0%." });
+      }
+      if (base.meses <= 6) alerts.push({ warn: false, txt: "Nota: prazo muito curto (≤ 6 meses); IR regressivo tende a pesar mais em CDBs." });
+      if (alerts.length === 0) alerts.push({ warn: false, txt: "Premissas consistentes para simulação local." });
+
+      document.getElementById("labAlerts").innerHTML = alerts
+        .map(a => `<div class="lab-alert ${a.warn ? "warn" : ""}">${escapeAttr(a.txt)}</div>`).join("");
+    }
+
+    function salvarSnapshot(slot) {
+      const base = obterParametrosBase();
+      const snap = { ...base, salvoEm: new Date().toISOString() };
+      try { localStorage.setItem("sim_snap_" + slot, JSON.stringify(snap)); } catch (e) {}
+      renderDiffTabela();
+    }
+
+    function renderDiffTabela() {
+      const a = JSON.parse(localStorage.getItem("sim_snap_A") || "null");
+      const b = JSON.parse(localStorage.getItem("sim_snap_B") || "null");
+      const campos = [
+        ["Total investido", "totalInv"],
+        ["Patrimônio final", "totalFinal"],
+        ["Taxa equiv. a.a. (%)", "taxaAa"],
+        ["Prazo (meses)", "meses"]
+      ];
+      document.getElementById("diffTabela").innerHTML = campos.map(([label, k]) => {
+        const va = a ? a[k] : 0;
+        const vb = b ? b[k] : 0;
+        const diff = vb - va;
+        const f = (v) => k === "taxaAa" ? v.toFixed(2) + "%" : k === "meses" ? String(v) : fmt(v);
+        return `<tr><td>${label}</td><td>${a ? f(va) : "—"}</td><td>${b ? f(vb) : "—"}</td><td>${a && b ? f(diff) : "—"}</td></tr>`;
+      }).join("");
+    }
+
+    function exportarJSON() {
+      document.getElementById("ioJson").value = JSON.stringify(coletarEstadoApp(), null, 2);
+    }
+
+    function importarJSONTexto() {
+      try {
+        const data = JSON.parse(document.getElementById("ioJson").value);
+        if (data.leigos) {
+          document.getElementById("lInicial").value = data.leigos.inicial ?? 1000;
+          document.getElementById("lMensal").value = data.leigos.mensal ?? 500;
+          document.getElementById("lPrazoValor").value = data.leigos.prazoValor ?? 10;
+          document.getElementById("lPrazoUnidade").value = data.leigos.prazoUnidade ?? "anos";
+          document.getElementById("lTaxa").value = data.leigos.taxa ?? 10;
+          document.getElementById("lInflacao").value = data.leigos.inflacao ?? 4.5;
+          document.getElementById("lReinvestir").checked = data.leigos.reinvestir ?? true;
+        }
+        if (data.experiente) {
+          ativos = Array.isArray(data.experiente.ativos) ? data.experiente.ativos : [];
+          fundos = Array.isArray(data.experiente.fundos) ? data.experiente.fundos : [];
+          cdbs = Array.isArray(data.experiente.cdbs) ? data.experiente.cdbs : [];
+          renderAtivos(); renderFundos(); renderCdbs();
+        }
+        if (data.modoApp) setModoApp(data.modoApp);
+        calcularLeigos(); simular();
+        document.getElementById("labStatus").textContent = "JSON importado";
+      } catch (e) {
+        document.getElementById("labStatus").textContent = "JSON inválido";
+      }
+    }
+
+    function exportarCSV() {
+      const base = obterParametrosBase();
+      const csv = "campo,valor\ninicial," + base.inicial + "\nmensal," + base.mensal + "\nmeses," + base.meses + "\ntaxa_aa," + base.taxaAa.toFixed(2) + "\ntotal_final," + base.totalFinal.toFixed(2);
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "simulacao_investimentos.csv";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    function copiarLinkHash() {
+      const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(coletarEstadoApp()))));
+      const url = location.origin + location.pathname + "#state=" + encoded;
+      if (navigator.clipboard) navigator.clipboard.writeText(url).catch(() => {});
+      location.hash = "state=" + encoded;
+      document.getElementById("labStatus").textContent = "URL hash atualizada";
+    }
+
+    function importarCsvAtivos() {
+      const lines = (document.getElementById("ioCsvColar").value || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const parsed = lines.map(line => {
+        const [nome, peso, preco, valorizacao, dy] = line.split(/[,;\t]/).map(s => s.trim());
+        return {
+          nome: nome || "ATIVO",
+          peso: parseNum(peso, 0),
+          valor: 0,
+          cotas: 0,
+          preco: parseNum(preco, 0),
+          valorizacao: parseNum(valorizacao, 0),
+          dy: parseNum(dy, 0)
+        };
+      });
+      if (parsed.length) {
+        ativos = parsed;
+        setModoApp("experiente");
+        setModo("peso");
+        renderAtivos();
+        simular();
+      }
+    }
+
+    function rodarSanidade() {
+      const iM = Math.pow(1.1, 1 / 12) - 1;
+      const ok1 = Math.abs((Math.pow(1 + iM, 12) - 1) - 0.1) < 1e-6;
+      const ok2 = aliquotaIr(3) === 22.5 && aliquotaIr(36) === 15.0;
+      document.getElementById("labStatus").textContent = (ok1 && ok2) ? "Sanidade OK (juros & IR)" : "Falha de sanidade";
+    }
+
+    function atualizarLaboratorioOffline() {
+      rodarStressESaque();
+      calcularMetaReversa();
+      atualizarAtribuicaoEAlertas();
+      renderDiffTabela();
+    }
+
+
+    function calcularFinancas() {
+      const renda = Math.max(0, parseFloat(document.getElementById("fRenda")?.value) || 0);
+      const fixos = Math.max(0, parseFloat(document.getElementById("fFixos")?.value) || 0);
+      const variaveis = Math.max(0, parseFloat(document.getElementById("fVariaveis")?.value) || 0);
+      const divParc = Math.max(0, parseFloat(document.getElementById("fDividasParc")?.value) || 0);
+      const reserva = Math.max(0, parseFloat(document.getElementById("fReserva")?.value) || 0);
+      const saldoDiv = Math.max(0, parseFloat(document.getElementById("fSaldoDivida")?.value) || 0);
+      const jurosDivM = Math.max(0, parseFloat(document.getElementById("fJurosDivida")?.value) || 0) / 100;
+      const anos = Math.max(1, Math.min(40, parseInt(document.getElementById("fHorizonte")?.value, 10) || 10));
+      const retornoAa = Math.max(0, parseFloat(document.getElementById("fRetornoAlvo")?.value) || 0);
+      const yieldAa = Math.max(0.5, parseFloat(document.getElementById("fYieldRenda")?.value) || 8);
+
+      const gastosTotal = fixos + variaveis + divParc;
+      const sobra = renda - gastosTotal;
+      const taxaPoup = renda > 0 ? (sobra / renda) * 100 : 0;
+      const custoEssencial = fixos + variaveis;
+      const reservaIdeal = custoEssencial * 6;
+      const gapReserva = Math.max(0, reservaIdeal - reserva);
+
+      // Prioridade: se juros da dívida > 1.5% a.m., direcionar parte da sobra para amortizar
+      const priorizaDivida = saldoDiv > 0 && jurosDivM > 0.015;
+      const aporteSug = Math.max(0, sobra * (priorizaDivida ? 0.5 : (gapReserva > 0 ? 0.7 : 1.0)));
+
+      // Meses estimados para quitar dívidas com parcela atual + 30% da sobra extra
+      let mesesDivTexto = "Sem dívidas";
+      if (saldoDiv > 0) {
+        const pgto = Math.max(divParc + Math.max(0, sobra) * 0.3, saldoDiv * jurosDivM + 50);
+        if (jurosDivM === 0) {
+          mesesDivTexto = Math.ceil(saldoDiv / Math.max(1, pgto)) + " meses";
+        } else if (pgto <= saldoDiv * jurosDivM) {
+          mesesDivTexto = "Juros > pgto";
+        } else {
+          const n = Math.log(pgto / (pgto - saldoDiv * jurosDivM)) / Math.log(1 + jurosDivM);
+          mesesDivTexto = Math.ceil(n) + " meses";
+        }
+      }
+
+      const iM = Math.pow(1 + retornoAa / 100, 1 / 12) - 1;
+      const meses = anos * 12;
+      const proj = (apMensal, ini) => {
+        let s = ini;
+        const arr = [s];
+        for (let m = 1; m <= meses; m++) {
+          s = s * (1 + iM) + apMensal;
+          if (m % 12 === 0) arr.push(s);
+        }
+        return arr;
+      };
+
+      const baseIni = reserva + (priorizaDivida ? 0 : 0);
+      const curvaBase = proj(Math.max(0, sobra * 0.35), baseIni);
+      const curvaPlano = proj(aporteSug, baseIni);
+      const curvaOtim = proj(aporteSug * 1.2 + renda * 0.05, baseIni);
+
+      const patrimonioFinal = curvaPlano[curvaPlano.length - 1] || 0;
+      const rendaPassivaMes = (patrimonioFinal * (yieldAa / 100)) / 12;
+      const cobertura = custoEssencial > 0 ? (rendaPassivaMes / custoEssencial) * 100 : 0;
+
+      const fmtB = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      document.getElementById("fKpiSobra").textContent = fmtB(sobra);
+      document.getElementById("fKpiTaxaPoup").textContent = taxaPoup.toFixed(1) + "%";
+      document.getElementById("fKpiReservaIdeal").textContent = fmtB(reservaIdeal);
+      document.getElementById("fKpiAporteSug").textContent = fmtB(aporteSug);
+      document.getElementById("fKpiPatrimonio").textContent = fmtB(patrimonioFinal);
+      document.getElementById("fKpiRendaMes").textContent = fmtB(rendaPassivaMes);
+      document.getElementById("fKpiCobertura").textContent = cobertura.toFixed(0) + "%";
+      document.getElementById("fKpiMesesDiv").textContent = mesesDivTexto;
+
+      const acoes = [];
+      if (sobra <= 0) {
+        acoes.push("Seu fluxo mensal está no limite ou negativo: priorize cortar gastos variáveis/fixos antes de alavancar aportes.");
+      } else if (priorizaDivida) {
+        acoes.push(`Dívida cara detectada (${(jurosDivM * 100).toFixed(1)}% a.m.): combine amortização acelerada com aporte inicial de ${fmtB(aporteSug)}/mês.`);
+      } else if (gapReserva > 0) {
+        acoes.push(`Complete sua reserva de emergência (faltam ${fmtB(gapReserva)}) em liquidez diária antes de concentrar em renda variável.`);
+      } else {
+        acoes.push(`Reserva saudável! Direcione ${fmtB(aporteSug)}/mês para uma carteira mista (FIIs/dividendos para renda + ativos/CDBs para crescimento).`);
+      }
+      acoes.push(`Com ${fmtB(aporteSug)}/mês por ${anos} anos a ${retornoAa}% a.a., o patrimônio estimado chega a ${fmtB(patrimonioFinal)}, gerando ~${fmtB(rendaPassivaMes)}/mês em renda passiva.`);
+      document.getElementById("fPlanoAcao").innerHTML = acoes.map(a => `<li>${a}</li>`).join("");
+
+      const cs = getComputedStyle(document.documentElement);
+      const cGrid = cs.getPropertyValue("--border").trim() || "#cbd5e1";
+      const cMuted = cs.getPropertyValue("--muted").trim() || "#64748b";
+      const cMain = cs.getPropertyValue("--line-total").trim() || "#0f172a";
+
+      const svgFluxo = document.getElementById("fGraficoFluxo");
+      if (svgFluxo) {
+        const fatias = [
+          { label: "Fixos", val: fixos, cor: "#64748b" },
+          { label: "Variáveis", val: variaveis, cor: "#94a3b8" },
+          { label: "Dívidas", val: divParc, cor: "#dc2626" },
+          { label: "Sobra", val: Math.max(0, sobra), cor: "#16a34a" }
+        ];
+        const maxF = Math.max(...fatias.map(f => f.val), 1);
+        svgFluxo.innerHTML = `<line x1="40" y1="175" x2="760" y2="175" stroke="${cGrid}" />` + fatias.map((f, i) => {
+          const x = 80 + i * 175;
+          const h = Math.max(4, (f.val / maxF) * 130);
+          return `<rect x="${x}" y="${175 - h}" width="110" height="${h}" rx="6" fill="${f.cor}" />
+            <text x="${x + 55}" y="${175 - h - 7}" text-anchor="middle" fill="currentColor" font-size="11">${fmtB(f.val)}</text>
+            <text x="${x + 55}" y="198" text-anchor="middle" fill="${cMuted}" font-size="12">${f.label}</text>`;
+        }).join("");
+      }
+
+      const svgPat = document.getElementById("fGraficoPatrimonio");
+      if (svgPat) {
+        const maxP = Math.max(...curvaOtim, ...curvaPlano, ...curvaBase, 100) * 1.08;
+        const n = Math.max(curvaPlano.length, 2);
+        const x = (i) => 56 + (i / (n - 1)) * (784 - 56);
+        const y = (v) => 185 - (v / maxP) * (185 - 18);
+        const path = (arr) => arr.map((v, i) => `${i === 0 ? "M" : "L"} ${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ");
+        svgPat.innerHTML = `
+          <line x1="56" y1="185" x2="784" y2="185" stroke="${cGrid}" />
+          <path d="${path(curvaOtim)}" fill="none" stroke="#16a34a" stroke-width="2.2" stroke-dasharray="5 3" />
+          <path d="${path(curvaPlano)}" fill="none" stroke="${cMain}" stroke-width="2.6" />
+          <path d="${path(curvaBase)}" fill="none" stroke="#2563eb" stroke-width="2" stroke-dasharray="3 3" />
+        `;
+      }
+    }
+
+    function enviarParaLeigos() {
+      const sobra = Math.max(0, (parseFloat(document.getElementById("fRenda").value) || 0) - ((parseFloat(document.getElementById("fFixos").value) || 0) + (parseFloat(document.getElementById("fVariaveis").value) || 0) + (parseFloat(document.getElementById("fDividasParc").value) || 0)));
+      const aporte = Math.round(sobra * 0.7);
+      document.getElementById("lInicial").value = Math.round(parseFloat(document.getElementById("fReserva").value) || 0);
+      document.getElementById("lMensal").value = aporte;
+      document.getElementById("lPrazoValor").value = parseInt(document.getElementById("fHorizonte").value, 10) || 10;
+      document.getElementById("lPrazoUnidade").value = "anos";
+      document.getElementById("lTaxa").value = parseFloat(document.getElementById("fRetornoAlvo").value) || 10;
+      setModoApp("leigos");
+    }
+
+    function enviarParaExperiente() {
+      const sobra = Math.max(0, (parseFloat(document.getElementById("fRenda").value) || 0) - ((parseFloat(document.getElementById("fFixos").value) || 0) + (parseFloat(document.getElementById("fVariaveis").value) || 0) + (parseFloat(document.getElementById("fDividasParc").value) || 0)));
+      document.getElementById("inicial").value = Math.round(parseFloat(document.getElementById("fReserva").value) || 0);
+      document.getElementById("mensal").value = Math.round(sobra * 0.7);
+      document.getElementById("prazoValor").value = parseInt(document.getElementById("fHorizonte").value, 10) || 10;
+      document.getElementById("prazoUnidade").value = "anos";
+      setModoApp("experiente");
+    }
+
+
+    const FINANCAS_STORAGE_KEY = "simulador_financas_v1";
+
+    function aplicarEstadoFinancas(f) {
+      if (!f || typeof f !== "object") return;
+      const setV = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined) el.value = v; };
+      setV("fRenda", f.renda);
+      setV("fFixos", f.fixos);
+      setV("fVariaveis", f.variaveis);
+      setV("fDividasParc", f.divParc);
+      setV("fReserva", f.reserva);
+      setV("fSaldoDivida", f.saldoDiv);
+      setV("fJurosDivida", f.jurosDiv);
+      setV("fHorizonte", f.horizonte);
+      setV("fRetornoAlvo", f.retornoAlvo);
+      setV("fYieldRenda", f.yieldRenda);
+    }
+
+    function salvarFinancasLocal(silencioso = false) {
+      const estado = coletarEstadoApp().financas;
+      try {
+        localStorage.setItem(FINANCAS_STORAGE_KEY, JSON.stringify(estado));
+        const st = document.getElementById("fStorageStatus");
+        if (st) {
+          const hora = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+          st.textContent = (silencioso ? "Auto-salvo neste navegador às " : "Salvo neste navegador às ") + hora + " (sem login).";
+        }
+      } catch (e) {}
+    }
+
+    function carregarFinancasLocal() {
+      try {
+        const raw = localStorage.getItem(FINANCAS_STORAGE_KEY);
+        if (!raw) return false;
+        aplicarEstadoFinancas(JSON.parse(raw));
+        return true;
+      } catch (e) { return false; }
+    }
+
+    function limparFinancasLocal() {
+      try { localStorage.removeItem(FINANCAS_STORAGE_KEY); } catch (e) {}
+      const st = document.getElementById("fStorageStatus");
+      if (st) st.textContent = "Dados locais removidos deste navegador.";
+    }
+
+    function exportarFinancasJSON() {
+      const payload = { versao: 1, exportadoEm: new Date().toISOString(), financas: coletarEstadoApp().financas };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "minhas-financas.json";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    function importarFinancasArquivo(ev) {
+      const file = ev.target && ev.target.files && ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || "{}"));
+          const f = parsed.financas || parsed;
+          aplicarEstadoFinancas(f);
+          calcularFinancas();
+          salvarFinancasLocal(false);
+        } catch (e) {
+          const st = document.getElementById("fStorageStatus");
+          if (st) st.textContent = "Arquivo JSON inválido.";
+        }
+      };
+      reader.readAsText(file, "utf-8");
+      ev.target.value = "";
+    }
+
+    function copiarLinkFinancas() {
+      const encoded = btoa(unescape(encodeURIComponent(JSON.stringify({ financas: coletarEstadoApp().financas }))));
+      const url = location.origin + location.pathname + "#fin=" + encoded;
+      if (navigator.clipboard) navigator.clipboard.writeText(url).catch(() => {});
+      location.hash = "fin=" + encoded;
+      const st = document.getElementById("fStorageStatus");
+      if (st) st.textContent = "Link com suas finanças copiado (via hash da URL, sem enviar a servidor).";
+    }
+
+    const _calcFinancasOrig = calcularFinancas;
+    calcularFinancas = function() {
+      _calcFinancasOrig();
+      salvarFinancasLocal(true);
+      aplicarFinancasNosModos(true);
+    };
+
+
+    const VINCULO_STORAGE_KEY = "simulador_vincular_financas_v1";
+    let _sincronizandoFinancas = false;
+
+    function obterMetricasFinancas() {
+      const renda = Math.max(0, parseFloat(document.getElementById("fRenda")?.value) || 0);
+      const fixos = Math.max(0, parseFloat(document.getElementById("fFixos")?.value) || 0);
+      const variaveis = Math.max(0, parseFloat(document.getElementById("fVariaveis")?.value) || 0);
+      const divParc = Math.max(0, parseFloat(document.getElementById("fDividasParc")?.value) || 0);
+      const reserva = Math.max(0, parseFloat(document.getElementById("fReserva")?.value) || 0);
+      const saldoDiv = Math.max(0, parseFloat(document.getElementById("fSaldoDivida")?.value) || 0);
+      const jurosDivM = Math.max(0, parseFloat(document.getElementById("fJurosDivida")?.value) || 0) / 100;
+      const horizonte = Math.max(1, Math.min(40, parseInt(document.getElementById("fHorizonte")?.value, 10) || 10));
+      const retornoAa = Math.max(0, parseFloat(document.getElementById("fRetornoAlvo")?.value) || 0);
+
+      const sobra = renda - (fixos + variaveis + divParc);
+      const reservaIdeal = (fixos + variaveis) * 6;
+      const gapReserva = Math.max(0, reservaIdeal - reserva);
+      const priorizaDivida = saldoDiv > 0 && jurosDivM > 0.015;
+      const aporteSug = Math.round(Math.max(0, sobra * (priorizaDivida ? 0.5 : (gapReserva > 0 ? 0.7 : 1.0))));
+
+      return { reserva: Math.round(reserva), aporteSug, horizonte, retornoAa };
+    }
+
+    function salvarPreferenciaVinculo() {
+      const pref = {
+        leigos: document.getElementById("lVincularFinancas")?.checked ?? true,
+        experiente: document.getElementById("expVincularFinancas")?.checked ?? true
+      };
+      try { localStorage.setItem(VINCULO_STORAGE_KEY, JSON.stringify(pref)); } catch (e) {}
+    }
+
+    function carregarPreferenciaVinculo() {
+      try {
+        const raw = localStorage.getItem(VINCULO_STORAGE_KEY);
+        if (!raw) return;
+        const pref = JSON.parse(raw);
+        if (document.getElementById("lVincularFinancas") && typeof pref.leigos === "boolean") {
+          document.getElementById("lVincularFinancas").checked = pref.leigos;
+        }
+        if (document.getElementById("expVincularFinancas") && typeof pref.experiente === "boolean") {
+          document.getElementById("expVincularFinancas").checked = pref.experiente;
+        }
+      } catch (e) {}
+    }
+
+    function aplicarFinancasNosModos(forcarRecalculo = false) {
+      if (_sincronizandoFinancas) return;
+      _sincronizandoFinancas = true;
+      try {
+        const m = obterMetricasFinancas();
+        const vincL = document.getElementById("lVincularFinancas")?.checked ?? true;
+        const vincE = document.getElementById("expVincularFinancas")?.checked ?? true;
+
+        if (vincL) {
+          document.getElementById("lInicial").value = m.reserva;
+          document.getElementById("lMensal").value = m.aporteSug;
+          document.getElementById("lPrazoValor").value = m.horizonte;
+          document.getElementById("lPrazoUnidade").value = "anos";
+          if (lCdbPct === null) document.getElementById("lTaxa").value = m.retornoAa;
+          const stL = document.getElementById("lSyncStatus");
+          if (stL) stL.textContent = `Aplicado de Minhas Finanças: inicial ${m.reserva.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}, mensal ${m.aporteSug.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}, ${m.horizonte} anos.`;
+        } else {
+          const stL = document.getElementById("lSyncStatus");
+          if (stL) stL.textContent = "Modo manual (desvinculado de Minhas Finanças).";
+        }
+
+        if (vincE) {
+          document.getElementById("inicial").value = m.reserva;
+          document.getElementById("mensal").value = m.aporteSug;
+          document.getElementById("prazoValor").value = m.horizonte;
+          document.getElementById("prazoUnidade").value = "anos";
+          const stE = document.getElementById("expSyncStatus");
+          if (stE) stE.textContent = `Aplicado de Minhas Finanças: inicial ${m.reserva.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}, mensal ${m.aporteSug.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}, ${m.horizonte} anos.`;
+        } else {
+          const stE = document.getElementById("expSyncStatus");
+          if (stE) stE.textContent = "Modo manual (desvinculado de Minhas Finanças).";
+        }
+
+        if (forcarRecalculo) {
+          if (typeof _calcLeigosOrig === "function") _calcLeigosOrig();
+          if (typeof _simularOrig === "function") _simularOrig();
+          if (typeof atualizarLaboratorioOffline === "function") atualizarLaboratorioOffline();
+        }
+      } finally {
+        _sincronizandoFinancas = false;
+      }
+    }
+
+    function toggleVincularFinancas(modoAlvo) {
+      salvarPreferenciaVinculo();
+      aplicarFinancasNosModos(true);
+      if (modoAlvo === "leigos") calcularLeigos();
+      if (modoAlvo === "experiente") simular();
+    }
+
+    // Hook automático sem quebrar funções existentes
+    const _calcLeigosOrig = calcularLeigos;
+    calcularLeigos = function() { _calcLeigosOrig(); if (typeof atualizarLaboratorioOffline === "function") atualizarLaboratorioOffline(); };
+    const _simularOrig = simular;
+    simular = function() { _simularOrig(); if (typeof atualizarLaboratorioOffline === "function") atualizarLaboratorioOffline(); };
+
+    // Carregar estado do hash se existir
+    try {
+      if (location.hash && location.hash.startsWith("#state=")) {
+        const raw = decodeURIComponent(escape(atob(location.hash.slice(7))));
+        document.getElementById("ioJson").value = raw;
+        importarJSONTexto();
+      }
+    } catch (e) {}
+    atualizarLaboratorioOffline();
+
+
+    const PLANILHA_STORAGE_KEY = "simulador_financas_planilha_v1";
+    let planilhaLinhas = [
+      { id: "p1", data: "2026-12-05", tipo: "receita", categoria: "Salário", descricao: "Salário líquido", valor: 8000, status: "Pago" },
+      { id: "p2", data: "2026-12-10", tipo: "fixo", categoria: "Moradia", descricao: "Aluguel + condomínio", valor: 2400, status: "Pago" },
+      { id: "p3", data: "2026-12-12", tipo: "fixo", categoria: "Contas", descricao: "Luz, internet e celular", valor: 800, status: "Pago" },
+      { id: "p4", data: "2026-12-15", tipo: "variavel", categoria: "Alimentação", descricao: "Supermercado e feira", valor: 1200, status: "Pago" },
+      { id: "p5", data: "2026-12-18", tipo: "variavel", categoria: "Lazer", descricao: "Restaurantes e passeios", valor: 600, status: "Previsto" },
+      { id: "p6", data: "2026-12-20", tipo: "divida", categoria: "Cartão/Empréstimo", descricao: "Parcela dívida", valor: 400, status: "Previsto" }
+    ];
+    let _aplicandoPlanilha = false;
+
+    function salvarPlanilhaLocal() {
+      try { localStorage.setItem(PLANILHA_STORAGE_KEY, JSON.stringify(planilhaLinhas)); } catch (e) {}
+    }
+
+    function carregarPlanilhaLocal() {
+      try {
+        const raw = localStorage.getItem(PLANILHA_STORAGE_KEY);
+        if (!raw) return;
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr) && arr.length) planilhaLinhas = arr;
+      } catch (e) {}
+    }
+
+    function carregarModeloPlanilha() {
+      planilhaLinhas = [
+        { id: "m1", data: "2026-12-05", tipo: "receita", categoria: "Salário", descricao: "Salário líquido", valor: 8000, status: "Pago" },
+        { id: "m2", data: "2026-12-10", tipo: "fixo", categoria: "Moradia", descricao: "Aluguel + condomínio", valor: 2400, status: "Pago" },
+        { id: "m3", data: "2026-12-12", tipo: "fixo", categoria: "Contas", descricao: "Energia, água, internet", valor: 800, status: "Pago" },
+        { id: "m4", data: "2026-12-15", tipo: "variavel", categoria: "Alimentação", descricao: "Mercado do mês", valor: 1250, status: "Pago" },
+        { id: "m5", data: "2026-12-18", tipo: "variavel", categoria: "Transporte", descricao: "Combustível / apps", valor: 550, status: "Previsto" },
+        { id: "m6", data: "2026-12-20", tipo: "divida", categoria: "Dívidas", descricao: "Parcela financiamento", valor: 400, status: "Previsto" }
+      ];
+      salvarPlanilhaLocal();
+      renderPlanilhaGastos();
+      sincronizarPlanilhaParaRaioX();
+      const st = document.getElementById('fPlanilhaStatus'); if (st) st.textContent = 'Modelo carregado.';
+    }
+
+    function adicionarLinhaPlanilha() {
+      const filtroEl = document.getElementById("fFiltroTipo");
+      const tipoInicial = (filtroEl && filtroEl.value !== "todos") ? filtroEl.value : "variavel";
+      const buscaEl = document.getElementById("fFiltroBusca");
+      if (buscaEl && buscaEl.value.trim()) buscaEl.value = "";
+      planilhaLinhas.unshift({
+        id: "p_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        data: new Date().toISOString().slice(0, 10),
+        tipo: tipoInicial,
+        categoria: "Outros",
+        descricao: "",
+        valor: 0,
+        status: "Previsto"
+      });
+      salvarPlanilhaLocal();
+      renderPlanilhaGastos();
+      sincronizarPlanilhaParaRaioX();
+      const st = document.getElementById("fPlanilhaStatus");
+      if (st) st.textContent = "Nova linha adicionada no topo.";
+    }
+
+    function removerLinhaPlanilha(id) {
+      planilhaLinhas = planilhaLinhas.filter(l => l.id !== id);
+      salvarPlanilhaLocal();
+      renderPlanilhaGastos();
+      sincronizarPlanilhaParaRaioX();
+    }
+
+    function atualizarLinhaPlanilha(id, campo, val) {
+      const item = planilhaLinhas.find(l => l.id === id);
+      if (!item) return;
+      if (campo === "valor") item.valor = Math.max(0, parseFloat(String(val).replace(",", ".")) || 0);
+      else item[campo] = val;
+      salvarPlanilhaLocal();
+      if (campo === "tipo") renderPlanilhaGastos();
+      else renderResumoCategorias();
+      sincronizarPlanilhaParaRaioX();
+    }
+
+    function sincronizarPlanilhaParaRaioX() {
+      if (_aplicandoPlanilha) return;
+      const sync = document.getElementById("fSyncPlanilha")?.checked ?? true;
+      if (!sync) {
+        renderResumoCategorias();
+        return;
+      }
+      let renda = 0, fixos = 0, variaveis = 0, divParc = 0;
+      planilhaLinhas.forEach(l => {
+        const v = Math.max(0, Number(l.valor) || 0);
+        if (l.tipo === "receita") renda += v;
+        else if (l.tipo === "fixo") fixos += v;
+        else if (l.tipo === "variavel") variaveis += v;
+        else if (l.tipo === "divida") divParc += v;
+      });
+      _aplicandoPlanilha = true;
+      try {
+        const setV = (id, v) => { const el = document.getElementById(id); if (el) el.value = Math.round(v * 100) / 100; };
+        setV("fRenda", renda);
+        setV("fFixos", fixos);
+        setV("fVariaveis", variaveis);
+        setV("fDividasParc", divParc);
+        if (typeof calcularFinancas === "function") calcularFinancas();
+      } finally {
+        _aplicandoPlanilha = false;
+      }
+      renderResumoCategorias();
+    }
+
+    function onToggleSyncPlanilha() {
+      if (document.getElementById("fSyncPlanilha")?.checked) sincronizarPlanilhaParaRaioX();
+    }
+
+    function renderResumoCategorias() {
+      const fmtB = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      let totRec = 0, totFix = 0, totVar = 0, totDiv = 0;
+      planilhaLinhas.forEach(l => {
+        const v = Math.max(0, Number(l.valor) || 0);
+        if (l.tipo === "receita") totRec += v;
+        else if (l.tipo === "fixo") totFix += v;
+        else if (l.tipo === "variavel") totVar += v;
+        else if (l.tipo === "divida") totDiv += v;
+      });
+      const setT = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = fmtB(v); };
+      setT("pTotReceita", totRec);
+      setT("pTotFixo", totFix);
+      setT("pTotVariavel", totVar);
+      setT("pTotDivida", totDiv);
+
+      const box = document.getElementById("fResumoCategorias");
+      if (!box) return;
+      const mapa = {};
+      let totalGastos = 0;
+      planilhaLinhas.forEach(l => {
+        if (l.tipo === "receita") return;
+        const cat = (l.categoria || "Outros").trim() || "Outros";
+        const v = Math.max(0, Number(l.valor) || 0);
+        mapa[cat] = (mapa[cat] || 0) + v;
+        totalGastos += v;
+      });
+      const entries = Object.entries(mapa).sort((a, b) => b[1] - a[1]).slice(0, 6);
+      if (!entries.length) {
+        box.innerHTML = "";
+        return;
+      }
+      box.innerHTML = entries.map(([cat, val]) => {
+        const pct = totalGastos > 0 ? (val / totalGastos) * 100 : 0;
+        return `<div class="cat-row">
+          <span><strong>${escapeAttr(cat)}</strong> (${pct.toFixed(0)}%)</span>
+          <div class="cat-track"><div class="cat-fill" style="width:${Math.min(100, pct).toFixed(1)}%;"></div></div>
+          <span style="text-align:right;">${fmtB(val)}</span>
+        </div>`;
+      }).join("");
+    }
+
+    function renderPlanilhaGastos() {
+      const tbody = document.getElementById("fPlanilhaBody");
+      if (!tbody) return;
+      const filtroTipo = document.getElementById("fFiltroTipo")?.value || "todos";
+      const busca = (document.getElementById("fFiltroBusca")?.value || "").trim().toLowerCase();
+
+      const filtradas = planilhaLinhas.filter(l => {
+        if (filtroTipo !== "todos" && l.tipo !== filtroTipo) return false;
+        if (busca) {
+          const hay = `${l.categoria || ""} ${l.descricao || ""} ${l.status || ""}`.toLowerCase();
+          if (!hay.includes(busca)) return false;
+        }
+        return true;
+      });
+
+      tbody.innerHTML = filtradas.map(l => `
+        <tr>
+          <td><input type="date" value="${escapeAttr(l.data || "")}" onchange="atualizarLinhaPlanilha('${l.id}','data',this.value)" /></td>
+          <td>
+            <select onchange="atualizarLinhaPlanilha('${l.id}','tipo',this.value)">
+              <option value="receita" ${l.tipo === "receita" ? "selected" : ""}>Receita</option>
+              <option value="fixo" ${l.tipo === "fixo" ? "selected" : ""}>Gasto fixo</option>
+              <option value="variavel" ${l.tipo === "variavel" ? "selected" : ""}>Gasto variável</option>
+              <option value="divida" ${l.tipo === "divida" ? "selected" : ""}>Dívida</option>
+            </select>
+          </td>
+          <td><input type="text" value="${escapeAttr(l.categoria || "")}" placeholder="Categoria" oninput="atualizarLinhaPlanilha('${l.id}','categoria',this.value)" /></td>
+          <td><input type="text" value="${escapeAttr(l.descricao || "")}" placeholder="Descrição" oninput="atualizarLinhaPlanilha('${l.id}','descricao',this.value)" /></td>
+          <td><input type="number" min="0" step="10" value="${Number(l.valor) || 0}" oninput="atualizarLinhaPlanilha('${l.id}','valor',this.value)" /></td>
+          <td>
+            <select onchange="atualizarLinhaPlanilha('${l.id}','status',this.value)">
+              <option value="Pago" ${l.status === "Pago" ? "selected" : ""}>Pago</option>
+              <option value="Previsto" ${l.status === "Previsto" ? "selected" : ""}>Previsto</option>
+            </select>
+          </td>
+          <td><button type="button" class="btn-mini" onclick="removerLinhaPlanilha('${l.id}')" title="Excluir">✕</button></td>
+        </tr>
+      `).join("");
+
+      renderResumoCategorias();
+    }
+
+    function exportarPlanilhaCSV() {
+      const header = "data,tipo,categoria,descricao,valor,status";
+      const rows = planilhaLinhas.map(l =>
+        [l.data, l.tipo, l.categoria, l.descricao, l.valor, l.status]
+          .map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")
+      );
+      const blob = new Blob([[header, ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "planilha-gastos.csv";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    function importarPlanilhaCSV(ev) {
+      const file = ev.target && ev.target.files && ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const txt = String(reader.result || "");
+        const lines = txt.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        if (!lines.length) return;
+        const splitCsvLine = (line) => {
+          const out = [];
+          let cur = "", inQ = false;
+          for (let j = 0; j < line.length; j++) {
+            const ch = line[j];
+            if (ch === '"') {
+              if (inQ && line[j + 1] === '"') { cur += '"'; j++; }
+              else inQ = !inQ;
+            } else if ((ch === ',' || ch === ';') && !inQ) {
+              out.push(cur.trim()); cur = "";
+            } else cur += ch;
+          }
+          out.push(cur.trim());
+          return out;
+        };
+        const start = lines[0].toLowerCase().includes("categoria") ? 1 : 0;
+        const parsed = [];
+        for (let i = start; i < lines.length; i++) {
+          const cols = splitCsvLine(lines[i]);
+          if (cols.length < 4) continue;
+          const tipoRaw = (cols[1] || "variavel").toLowerCase();
+          const tipo = ["receita", "fixo", "variavel", "divida"].includes(tipoRaw) ? tipoRaw : "variavel";
+          parsed.push({
+            id: "csv_" + i + "_" + Math.random().toString(36).slice(2, 5),
+            data: cols[0] || new Date().toISOString().slice(0, 10),
+            tipo,
+            categoria: cols[2] || "Outros",
+            descricao: cols[3] || "",
+            valor: Math.max(0, parseFloat((cols[4] || "0").replace(",", ".")) || 0),
+            status: cols[5] || "Previsto"
+          });
+        }
+        if (parsed.length) {
+          planilhaLinhas = parsed;
+          salvarPlanilhaLocal();
+          renderPlanilhaGastos();
+          sincronizarPlanilhaParaRaioX();
+        }
+      };
+      reader.readAsText(file, "utf-8");
+      ev.target.value = "";
+    }
+
+    carregarPlanilhaLocal();
+    renderPlanilhaGastos();
+
+  </script>
+</body>
+</html>
