@@ -3334,8 +3334,7 @@
         [l.data, l.tipo, l.categoria, l.descricao, l.parcelasAtual, l.parcelasTotal, l.valor, l.pago ? "sim" : "nao"]
           .map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")
       );
-      const blob = new Blob([[header, ...rows].join("
-")], { type: "text/csv;charset=utf-8;" });
+      const blob = new Blob([[header, ...rows].join("\\n")], { type: "text/csv;charset=utf-8;" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
       a.download = "planilha-financeira.csv";
@@ -3348,7 +3347,8 @@
       if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
-        const lines = String(reader.result || "").split(/?
+        const lines = String(reader.result || "").split(/
+?
 /).map(s => s.trim()).filter(Boolean);
         if (!lines.length) return;
         const start = lines[0].toLowerCase().includes("segmento") || lines[0].toLowerCase().includes("categoria") ? 1 : 0;
