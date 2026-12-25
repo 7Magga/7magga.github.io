@@ -1097,22 +1097,22 @@
         <div class="card" id="cardPlanilhaGastos">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
             <div>
-              <h2 style="margin:0 0 4px;">1b. Planilha de lançamentos (estilo planilha da internet)</h2>
-              <p class="helper" style="margin:0;">Adicione linhas de receitas, gastos fixos, variáveis ou dívidas. Os totais acima e os gráficos atualizam sozinhos. <span id="fPlanilhaStatus" style="font-weight:500;"></span></p>
+              <h2 style="margin:0 0 4px;">1b. Planilha de lançamentos (visão financeira)</h2>
+              <p class="helper" style="margin:0;">Controle receitas, gastos fixos, variáveis, dívidas, <strong>parcelas</strong> e <strong>status de pagamento</strong>. <span id="fPlanilhaStatus" style="font-weight:500;"></span></p>
             </div>
             <div class="sheet-toolbar" style="margin-bottom:0;">
-              <button type="button" class="btn-fin" onclick="adicionarLinhaPlanilha()">+ Nova linha</button>
-              <button type="button" class="btn-fin sec" onclick="carregarModeloPlanilha()">Carregar modelo</button>
-              <button type="button" class="btn-fin sec" onclick="exportarPlanilhaCSV()">Baixar CSV</button>
-              <button type="button" class="btn-fin sec" onclick="document.getElementById('fCsvPlanilha').click()">Importar CSV</button>
-              <input id="fCsvPlanilha" type="file" accept=".csv,text/csv" style="display:none;" onchange="importarPlanilhaCSV(event)" />
+              <button type="button" class="btn-fin" id="btnNovaLinhaPlanilha">+ Nova linha</button>
+              <button type="button" class="btn-fin sec" id="btnModeloPlanilha">Carregar modelo</button>
+              <button type="button" class="btn-fin sec" id="btnExportarCsvPlanilha">Baixar CSV</button>
+              <button type="button" class="btn-fin sec" id="btnImportarCsvPlanilha">Importar CSV</button>
+              <input id="fCsvPlanilha" type="file" accept=".csv,text/csv" style="display:none;" />
             </div>
           </div>
 
-          <div class="grid-3" style="margin:12px 0;">
+          <div class="grid-4" style="margin:12px 0;">
             <div>
               <label for="fFiltroTipo">Filtrar por tipo</label>
-              <select id="fFiltroTipo" onchange="renderPlanilhaGastos()">
+              <select id="fFiltroTipo">
                 <option value="todos">Todos</option>
                 <option value="receita">Receitas</option>
                 <option value="fixo">Gastos fixos</option>
@@ -1121,41 +1121,61 @@
               </select>
             </div>
             <div>
-              <label for="fFiltroBusca">Buscar descrição ou categoria</label>
-              <input id="fFiltroBusca" type="text" placeholder="Ex.: aluguel, mercado, salário..." oninput="renderPlanilhaGastos()" />
+              <label for="fFiltroPagamento">Status de pagamento</label>
+              <select id="fFiltroPagamento">
+                <option value="todos">Todos</option>
+                <option value="paga">Pagas</option>
+                <option value="pendente">Não pagas / Pendentes</option>
+              </select>
+            </div>
+            <div>
+              <label for="fFiltroBusca">Buscar segmento ou descrição</label>
+              <input id="fFiltroBusca" type="text" placeholder="Ex.: moradia, mercado, salário..." />
             </div>
             <div style="display:flex; align-items:flex-end;">
               <label class="check" style="display:flex; align-items:center; gap:8px; margin:0; padding-bottom:8px; font-size:0.84rem; cursor:pointer;">
-                <input id="fSyncPlanilha" type="checkbox" checked onchange="onToggleSyncPlanilha()" />
-                <span>Atualizar campos do Raio-X automaticamente</span>
+                <input id="fSyncPlanilha" type="checkbox" checked />
+                <span>Sincronizar com Raio-X</span>
               </label>
             </div>
           </div>
 
           <div class="sheet-wrap">
-            <table class="sheet-table">
+            <table class="sheet-table" style="min-width:960px;">
               <thead>
                 <tr>
                   <th style="width:125px;">Data</th>
-                  <th style="width:130px;">Tipo</th>
-                  <th style="width:155px;">Categoria</th>
+                  <th style="width:125px;">Tipo</th>
+                  <th style="width:145px;">Segmento</th>
                   <th>Descrição</th>
-                  <th style="width:135px;">Valor (R$)</th>
-                  <th style="width:125px;">Status</th>
-                  <th style="width:52px;"></th>
+                  <th style="width:120px;">Parcelas</th>
+                  <th style="width:130px;">Valor/mês (R$)</th>
+                  <th style="width:120px;">Total comp.</th>
+                  <th style="width:115px;">Paga?</th>
+                  <th style="width:48px;"></th>
                 </tr>
               </thead>
               <tbody id="fPlanilhaBody"></tbody>
             </table>
           </div>
 
-          <div id="fPlanilhaTotais" class="kpis" style="margin-top:12px; margin-bottom:6px;">
-            <div class="kpi"><span>Receitas (planilha)</span><strong id="pTotReceita">R$ 0,00</strong></div>
-            <div class="kpi"><span>Fixos (planilha)</span><strong id="pTotFixo">R$ 0,00</strong></div>
-            <div class="kpi"><span>Variáveis (planilha)</span><strong id="pTotVariavel">R$ 0,00</strong></div>
-            <div class="kpi"><span>Dívidas (planilha)</span><strong id="pTotDivida">R$ 0,00</strong></div>
+          <div id="fPlanilhaTotais" class="kpis" style="margin-top:12px; margin-bottom:10px;">
+            <div class="kpi"><span>Receitas (mês)</span><strong id="pTotReceita">R$ 0,00</strong></div>
+            <div class="kpi"><span>Despesas (mês)</span><strong id="pTotDespesa">R$ 0,00</strong></div>
+            <div class="kpi"><span>Pago / Em aberto</span><strong id="pTotPagoAberto">R$ 0,00</strong></div>
+            <div class="kpi"><span>Comprometido parcelas</span><strong id="pTotParcelado">R$ 0,00</strong></div>
           </div>
-          <div class="cat-bars" id="fResumoCategorias"></div>
+
+          <div class="grid-2" style="margin-top:10px; align-items:center;">
+            <div class="chart-box" style="display:flex; gap:16px; align-items:center; flex-wrap:wrap;">
+              <svg id="fGraficoPizzaSegmentos" viewBox="0 0 260 260" style="width:230px; height:230px; flex:0 0 auto;"></svg>
+              <div id="fLegendaPizza" style="flex:1 1 200px; display:flex; flex-direction:column; gap:6px; font-size:0.84rem;"></div>
+            </div>
+            <div class="chart-box">
+              <div style="font-size:0.85rem; font-weight:600; margin-bottom:6px;">Quantitativo por segmento de gastos</div>
+              <div class="cat-bars" id="fResumoCategorias"></div>
+            </div>
+          </div>
         </div>
 
         <div class="card">
@@ -3018,16 +3038,37 @@
     atualizarLaboratorioOffline();
 
 
-    const PLANILHA_STORAGE_KEY = "simulador_financas_planilha_v1";
+    const PLANILHA_STORAGE_KEY = "simulador_financas_planilha_v2";
+    const CORES_SEGMENTO = ["#0f172a", "#2563eb", "#0d9488", "#d97706", "#dc2626", "#7c3aed", "#475569", "#db2777"];
+
     let planilhaLinhas = [
-      { id: "p1", data: "2026-12-05", tipo: "receita", categoria: "Salário", descricao: "Salário líquido", valor: 8000, status: "Pago" },
-      { id: "p2", data: "2026-12-10", tipo: "fixo", categoria: "Moradia", descricao: "Aluguel + condomínio", valor: 2400, status: "Pago" },
-      { id: "p3", data: "2026-12-12", tipo: "fixo", categoria: "Contas", descricao: "Luz, internet e celular", valor: 800, status: "Pago" },
-      { id: "p4", data: "2026-12-15", tipo: "variavel", categoria: "Alimentação", descricao: "Supermercado e feira", valor: 1200, status: "Pago" },
-      { id: "p5", data: "2026-12-18", tipo: "variavel", categoria: "Lazer", descricao: "Restaurantes e passeios", valor: 600, status: "Previsto" },
-      { id: "p6", data: "2026-12-20", tipo: "divida", categoria: "Cartão/Empréstimo", descricao: "Parcela dívida", valor: 400, status: "Previsto" }
+      { id: "p1", data: "2026-12-05", tipo: "receita", categoria: "Salário", descricao: "Salário líquido", parcelasAtual: 1, parcelasTotal: 1, valor: 8000, pago: true },
+      { id: "p2", data: "2026-12-10", tipo: "fixo", categoria: "Moradia", descricao: "Aluguel + condomínio", parcelasAtual: 1, parcelasTotal: 1, valor: 2400, pago: true },
+      { id: "p3", data: "2026-12-12", tipo: "fixo", categoria: "Contas", descricao: "Luz, internet e celular", parcelasAtual: 1, parcelasTotal: 1, valor: 800, pago: true },
+      { id: "p4", data: "2026-12-15", tipo: "variavel", categoria: "Alimentação", descricao: "Supermercado e feira", parcelasAtual: 1, parcelasTotal: 1, valor: 1200, pago: true },
+      { id: "p5", data: "2026-12-18", tipo: "variavel", categoria: "Lazer", descricao: "Notebook / compras", parcelasAtual: 3, parcelasTotal: 10, valor: 600, pago: false },
+      { id: "p6", data: "2026-12-20", tipo: "divida", categoria: "Dívidas", descricao: "Parcela empréstimo", parcelasAtual: 4, parcelasTotal: 12, valor: 400, pago: false }
     ];
     let _aplicandoPlanilha = false;
+
+    function normalizarLinha(l, idx = 0) {
+      const total = Math.max(1, parseInt(l.parcelasTotal, 10) || 1);
+      const atual = Math.min(total, Math.max(1, parseInt(l.parcelasAtual, 10) || 1));
+      const pagoBool = typeof l.pago === "boolean" ? l.pago : String(l.status || "").toLowerCase() === "pago";
+      const tipoRaw = String(l.tipo || "variavel").toLowerCase();
+      const tipo = ["receita", "fixo", "variavel", "divida"].includes(tipoRaw) ? tipoRaw : "variavel";
+      return {
+        id: l.id || ("p_" + Date.now() + "_" + idx),
+        data: l.data || new Date().toISOString().slice(0, 10),
+        tipo,
+        categoria: (l.categoria || "Outros").trim() || "Outros",
+        descricao: l.descricao || "",
+        parcelasAtual: atual,
+        parcelasTotal: total,
+        valor: Math.max(0, Number(l.valor) || 0),
+        pago: pagoBool
+      };
+    }
 
     function salvarPlanilhaLocal() {
       try { localStorage.setItem(PLANILHA_STORAGE_KEY, JSON.stringify(planilhaLinhas)); } catch (e) {}
@@ -3035,26 +3076,27 @@
 
     function carregarPlanilhaLocal() {
       try {
-        const raw = localStorage.getItem(PLANILHA_STORAGE_KEY);
+        const raw = localStorage.getItem(PLANILHA_STORAGE_KEY) || localStorage.getItem("simulador_financas_planilha_v1");
         if (!raw) return;
         const arr = JSON.parse(raw);
-        if (Array.isArray(arr) && arr.length) planilhaLinhas = arr;
+        if (Array.isArray(arr) && arr.length) planilhaLinhas = arr.map((x, i) => normalizarLinha(x, i));
       } catch (e) {}
     }
 
     function carregarModeloPlanilha() {
       planilhaLinhas = [
-        { id: "m1", data: "2026-12-05", tipo: "receita", categoria: "Salário", descricao: "Salário líquido", valor: 8000, status: "Pago" },
-        { id: "m2", data: "2026-12-10", tipo: "fixo", categoria: "Moradia", descricao: "Aluguel + condomínio", valor: 2400, status: "Pago" },
-        { id: "m3", data: "2026-12-12", tipo: "fixo", categoria: "Contas", descricao: "Energia, água, internet", valor: 800, status: "Pago" },
-        { id: "m4", data: "2026-12-15", tipo: "variavel", categoria: "Alimentação", descricao: "Mercado do mês", valor: 1250, status: "Pago" },
-        { id: "m5", data: "2026-12-18", tipo: "variavel", categoria: "Transporte", descricao: "Combustível / apps", valor: 550, status: "Previsto" },
-        { id: "m6", data: "2026-12-20", tipo: "divida", categoria: "Dívidas", descricao: "Parcela financiamento", valor: 400, status: "Previsto" }
+        { id: "m1", data: "2026-12-05", tipo: "receita", categoria: "Salário", descricao: "Salário líquido", parcelasAtual: 1, parcelasTotal: 1, valor: 8000, pago: true },
+        { id: "m2", data: "2026-12-10", tipo: "fixo", categoria: "Moradia", descricao: "Aluguel + condomínio", parcelasAtual: 1, parcelasTotal: 1, valor: 2400, pago: true },
+        { id: "m3", data: "2026-12-12", tipo: "fixo", categoria: "Contas", descricao: "Energia, água, internet", parcelasAtual: 1, parcelasTotal: 1, valor: 800, pago: true },
+        { id: "m4", data: "2026-12-15", tipo: "variavel", categoria: "Alimentação", descricao: "Mercado do mês", parcelasAtual: 1, parcelasTotal: 1, valor: 1250, pago: true },
+        { id: "m5", data: "2026-12-18", tipo: "variavel", categoria: "Transporte", descricao: "Seguro / revisão", parcelasAtual: 2, parcelasTotal: 6, valor: 550, pago: false },
+        { id: "m6", data: "2026-12-20", tipo: "divida", categoria: "Dívidas", descricao: "Parcela financiamento", parcelasAtual: 5, parcelasTotal: 24, valor: 400, pago: false }
       ];
       salvarPlanilhaLocal();
       renderPlanilhaGastos();
       sincronizarPlanilhaParaRaioX();
-      const st = document.getElementById('fPlanilhaStatus'); if (st) st.textContent = 'Modelo carregado.';
+      const st = document.getElementById("fPlanilhaStatus");
+      if (st) st.textContent = "Modelo financeiro carregado.";
     }
 
     function adicionarLinhaPlanilha() {
@@ -3062,14 +3104,19 @@
       const tipoInicial = (filtroEl && filtroEl.value !== "todos") ? filtroEl.value : "variavel";
       const buscaEl = document.getElementById("fFiltroBusca");
       if (buscaEl && buscaEl.value.trim()) buscaEl.value = "";
+      const filtroPag = document.getElementById("fFiltroPagamento");
+      if (filtroPag && filtroPag.value !== "todos") filtroPag.value = "todos";
+
       planilhaLinhas.unshift({
         id: "p_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
         data: new Date().toISOString().slice(0, 10),
         tipo: tipoInicial,
-        categoria: "Outros",
+        categoria: tipoInicial === "receita" ? "Salário" : "Outros",
         descricao: "",
+        parcelasAtual: 1,
+        parcelasTotal: 1,
         valor: 0,
-        status: "Previsto"
+        pago: tipoInicial === "receita"
       });
       salvarPlanilhaLocal();
       renderPlanilhaGastos();
@@ -3088,21 +3135,27 @@
     function atualizarLinhaPlanilha(id, campo, val) {
       const item = planilhaLinhas.find(l => l.id === id);
       if (!item) return;
-      if (campo === "valor") item.valor = Math.max(0, parseFloat(String(val).replace(",", ".")) || 0);
-      else item[campo] = val;
+      if (campo === "valor") {
+        item.valor = Math.max(0, parseFloat(String(val).replace(",", ".")) || 0);
+      } else if (campo === "parcelasTotal") {
+        item.parcelasTotal = Math.max(1, parseInt(val, 10) || 1);
+        if (item.parcelasAtual > item.parcelasTotal) item.parcelasAtual = item.parcelasTotal;
+      } else if (campo === "parcelasAtual") {
+        item.parcelasAtual = Math.min(Math.max(1, item.parcelasTotal || 1), Math.max(1, parseInt(val, 10) || 1));
+      } else if (campo === "pago") {
+        item.pago = val === true || val === "true" || val === "pago";
+      } else {
+        item[campo] = val;
+      }
       salvarPlanilhaLocal();
-      if (campo === "tipo") renderPlanilhaGastos();
-      else renderResumoCategorias();
+      renderResumoPlanilha();
       sincronizarPlanilhaParaRaioX();
     }
 
     function sincronizarPlanilhaParaRaioX() {
       if (_aplicandoPlanilha) return;
       const sync = document.getElementById("fSyncPlanilha")?.checked ?? true;
-      if (!sync) {
-        renderResumoCategorias();
-        return;
-      }
+      if (!sync) return;
       let renda = 0, fixos = 0, variaveis = 0, divParc = 0;
       planilhaLinhas.forEach(l => {
         const v = Math.max(0, Number(l.valor) || 0);
@@ -3122,50 +3175,97 @@
       } finally {
         _aplicandoPlanilha = false;
       }
-      renderResumoCategorias();
     }
 
-    function onToggleSyncPlanilha() {
-      if (document.getElementById("fSyncPlanilha")?.checked) sincronizarPlanilhaParaRaioX();
-    }
-
-    function renderResumoCategorias() {
+    function desenharPizzaSegmentos(entries, totalGastos) {
+      const svg = document.getElementById("fGraficoPizzaSegmentos");
+      const leg = document.getElementById("fLegendaPizza");
+      if (!svg || !leg) return;
       const fmtB = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-      let totRec = 0, totFix = 0, totVar = 0, totDiv = 0;
+
+      if (!entries.length || totalGastos <= 0) {
+        svg.innerHTML = `<circle cx="130" cy="130" r="100" fill="none" stroke="var(--border)" stroke-width="24" />
+          <text x="130" y="135" text-anchor="middle" fill="var(--muted)" font-size="13">Sem gastos</text>`;
+        leg.innerHTML = `<span style="color:var(--muted);">Adicione gastos para ver a pizza.</span>`;
+        return;
+      }
+
+      const cx = 130, cy = 130, r = 102;
+      let acc = 0;
+      const paths = entries.map(([cat, val], idx) => {
+        const cor = CORES_SEGMENTO[idx % CORES_SEGMENTO.length];
+        const frac = val / totalGastos;
+        if (frac >= 0.999) {
+          return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${cor}" />`;
+        }
+        const a0 = acc * Math.PI * 2 - Math.PI / 2;
+        acc += frac;
+        const a1 = acc * Math.PI * 2 - Math.PI / 2;
+        const x0 = cx + r * Math.cos(a0), y0 = cy + r * Math.sin(a0);
+        const x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1);
+        const large = frac > 0.5 ? 1 : 0;
+        return `<path d="M ${cx} ${cy} L ${x0.toFixed(2)} ${y0.toFixed(2)} A ${r} ${r} 0 ${large} 1 ${x1.toFixed(2)} ${y1.toFixed(2)} Z" fill="${cor}" stroke="var(--surface)" stroke-width="2" />`;
+      });
+
+      svg.innerHTML = paths.join("") +
+        `<circle cx="${cx}" cy="${cy}" r="52" fill="var(--bg)" />` +
+        `<text x="${cx}" y="${cy - 4}" text-anchor="middle" fill="var(--muted)" font-size="11">Total mês</text>` +
+        `<text x="${cx}" y="${cy + 14}" text-anchor="middle" fill="var(--text)" font-size="12" font-weight="600">${totalGastos >= 1000 ? (totalGastos/1000).toFixed(1) + "k" : totalGastos.toFixed(0)}</text>`;
+
+      leg.innerHTML = entries.map(([cat, val], idx) => {
+        const cor = CORES_SEGMENTO[idx % CORES_SEGMENTO.length];
+        const pct = ((val / totalGastos) * 100).toFixed(1);
+        return `<div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <span style="display:flex; align-items:center; gap:7px;">
+            <span style="width:10px; height:10px; border-radius:50%; background:${cor}; display:inline-block;"></span>
+            <strong>${escapeAttr(cat)}</strong>
+          </span>
+          <span style="color:var(--muted);">${pct}% · ${fmtB(val)}</span>
+        </div>`;
+      }).join("");
+    }
+
+    function renderResumoPlanilha() {
+      const fmtB = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      let totRec = 0, totDesp = 0, pagoDesp = 0, abertoDesp = 0, totParcelado = 0;
+      const mapa = {};
+
       planilhaLinhas.forEach(l => {
         const v = Math.max(0, Number(l.valor) || 0);
-        if (l.tipo === "receita") totRec += v;
-        else if (l.tipo === "fixo") totFix += v;
-        else if (l.tipo === "variavel") totVar += v;
-        else if (l.tipo === "divida") totDiv += v;
+        const parcTot = Math.max(1, parseInt(l.parcelasTotal, 10) || 1);
+        if (l.tipo === "receita") {
+          totRec += v;
+        } else {
+          totDesp += v;
+          if (l.pago) pagoDesp += v;
+          else abertoDesp += v;
+          totParcelado += v * parcTot;
+          const cat = (l.categoria || "Outros").trim() || "Outros";
+          mapa[cat] = (mapa[cat] || 0) + v;
+        }
       });
-      const setT = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = fmtB(v); };
-      setT("pTotReceita", totRec);
-      setT("pTotFixo", totFix);
-      setT("pTotVariavel", totVar);
-      setT("pTotDivida", totDiv);
+
+      const setT = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setT("pTotReceita", fmtB(totRec));
+      setT("pTotDespesa", fmtB(totDesp));
+      setT("pTotPagoAberto", `${fmtB(pagoDesp)} / ${fmtB(abertoDesp)}`);
+      setT("pTotParcelado", fmtB(totParcelado));
+
+      const entries = Object.entries(mapa).sort((a, b) => b[1] - a[1]);
+      desenharPizzaSegmentos(entries, totDesp);
 
       const box = document.getElementById("fResumoCategorias");
       if (!box) return;
-      const mapa = {};
-      let totalGastos = 0;
-      planilhaLinhas.forEach(l => {
-        if (l.tipo === "receita") return;
-        const cat = (l.categoria || "Outros").trim() || "Outros";
-        const v = Math.max(0, Number(l.valor) || 0);
-        mapa[cat] = (mapa[cat] || 0) + v;
-        totalGastos += v;
-      });
-      const entries = Object.entries(mapa).sort((a, b) => b[1] - a[1]).slice(0, 6);
       if (!entries.length) {
-        box.innerHTML = "";
+        box.innerHTML = `<span style="color:var(--muted); font-size:0.84rem;">Nenhum gasto registrado.</span>`;
         return;
       }
-      box.innerHTML = entries.map(([cat, val]) => {
-        const pct = totalGastos > 0 ? (val / totalGastos) * 100 : 0;
+      box.innerHTML = entries.map(([cat, val], idx) => {
+        const pct = totDesp > 0 ? (val / totDesp) * 100 : 0;
+        const cor = CORES_SEGMENTO[idx % CORES_SEGMENTO.length];
         return `<div class="cat-row">
           <span><strong>${escapeAttr(cat)}</strong> (${pct.toFixed(0)}%)</span>
-          <div class="cat-track"><div class="cat-fill" style="width:${Math.min(100, pct).toFixed(1)}%;"></div></div>
+          <div class="cat-track"><div class="cat-fill" style="width:${Math.min(100, pct).toFixed(1)}%; background:${cor};"></div></div>
           <span style="text-align:right;">${fmtB(val)}</span>
         </div>`;
       }).join("");
@@ -3175,54 +3275,70 @@
       const tbody = document.getElementById("fPlanilhaBody");
       if (!tbody) return;
       const filtroTipo = document.getElementById("fFiltroTipo")?.value || "todos";
+      const filtroPag = document.getElementById("fFiltroPagamento")?.value || "todos";
       const busca = (document.getElementById("fFiltroBusca")?.value || "").trim().toLowerCase();
+      const fmtB = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
       const filtradas = planilhaLinhas.filter(l => {
         if (filtroTipo !== "todos" && l.tipo !== filtroTipo) return false;
+        if (filtroPag === "paga" && !l.pago) return false;
+        if (filtroPag === "pendente" && l.pago) return false;
         if (busca) {
-          const hay = `${l.categoria || ""} ${l.descricao || ""} ${l.status || ""}`.toLowerCase();
+          const hay = `${l.categoria || ""} ${l.descricao || ""}`.toLowerCase();
           if (!hay.includes(busca)) return false;
         }
         return true;
       });
 
-      tbody.innerHTML = filtradas.map(l => `
-        <tr>
-          <td><input type="date" value="${escapeAttr(l.data || "")}" onchange="atualizarLinhaPlanilha('${l.id}','data',this.value)" /></td>
-          <td>
-            <select onchange="atualizarLinhaPlanilha('${l.id}','tipo',this.value)">
-              <option value="receita" ${l.tipo === "receita" ? "selected" : ""}>Receita</option>
-              <option value="fixo" ${l.tipo === "fixo" ? "selected" : ""}>Gasto fixo</option>
-              <option value="variavel" ${l.tipo === "variavel" ? "selected" : ""}>Gasto variável</option>
-              <option value="divida" ${l.tipo === "divida" ? "selected" : ""}>Dívida</option>
-            </select>
-          </td>
-          <td><input type="text" value="${escapeAttr(l.categoria || "")}" placeholder="Categoria" oninput="atualizarLinhaPlanilha('${l.id}','categoria',this.value)" /></td>
-          <td><input type="text" value="${escapeAttr(l.descricao || "")}" placeholder="Descrição" oninput="atualizarLinhaPlanilha('${l.id}','descricao',this.value)" /></td>
-          <td><input type="number" min="0" step="10" value="${Number(l.valor) || 0}" oninput="atualizarLinhaPlanilha('${l.id}','valor',this.value)" /></td>
-          <td>
-            <select onchange="atualizarLinhaPlanilha('${l.id}','status',this.value)">
-              <option value="Pago" ${l.status === "Pago" ? "selected" : ""}>Pago</option>
-              <option value="Previsto" ${l.status === "Previsto" ? "selected" : ""}>Previsto</option>
-            </select>
-          </td>
-          <td><button type="button" class="btn-mini" onclick="removerLinhaPlanilha('${l.id}')" title="Excluir">✕</button></td>
-        </tr>
-      `).join("");
+      tbody.innerHTML = filtradas.map(l => {
+        const totComp = (Number(l.valor) || 0) * Math.max(1, parseInt(l.parcelasTotal, 10) || 1);
+        return `
+          <tr>
+            <td><input type="date" value="${escapeAttr(l.data || "")}" onchange="atualizarLinhaPlanilha('${l.id}','data',this.value)" /></td>
+            <td>
+              <select onchange="atualizarLinhaPlanilha('${l.id}','tipo',this.value)">
+                <option value="receita" ${l.tipo === "receita" ? "selected" : ""}>Receita</option>
+                <option value="fixo" ${l.tipo === "fixo" ? "selected" : ""}>Fixo</option>
+                <option value="variavel" ${l.tipo === "variavel" ? "selected" : ""}>Variável</option>
+                <option value="divida" ${l.tipo === "divida" ? "selected" : ""}>Dívida</option>
+              </select>
+            </td>
+            <td><input type="text" value="${escapeAttr(l.categoria || "")}" placeholder="Segmento" oninput="atualizarLinhaPlanilha('${l.id}','categoria',this.value)" /></td>
+            <td><input type="text" value="${escapeAttr(l.descricao || "")}" placeholder="Descrição" oninput="atualizarLinhaPlanilha('${l.id}','descricao',this.value)" /></td>
+            <td>
+              <div style="display:flex; align-items:center; gap:4px;">
+                <input type="number" min="1" max="120" value="${l.parcelasAtual || 1}" style="width:46px; padding:6px 4px;" title="Parcela atual" oninput="atualizarLinhaPlanilha('${l.id}','parcelasAtual',this.value)" />
+                <span style="color:var(--muted); font-size:0.78rem;">/</span>
+                <input type="number" min="1" max="120" value="${l.parcelasTotal || 1}" style="width:46px; padding:6px 4px;" title="Total de parcelas" oninput="atualizarLinhaPlanilha('${l.id}','parcelasTotal',this.value)" />
+              </div>
+            </td>
+            <td><input type="number" min="0" step="10" value="${Number(l.valor) || 0}" oninput="atualizarLinhaPlanilha('${l.id}','valor',this.value)" /></td>
+            <td style="font-size:0.82rem; color:var(--muted);">${fmtB(totComp)}</td>
+            <td>
+              <select onchange="atualizarLinhaPlanilha('${l.id}','pago',this.value)">
+                <option value="true" ${l.pago ? "selected" : ""}>Paga</option>
+                <option value="false" ${!l.pago ? "selected" : ""}>Não paga</option>
+              </select>
+            </td>
+            <td><button type="button" class="btn-mini" onclick="removerLinhaPlanilha('${l.id}')" title="Excluir">✕</button></td>
+          </tr>
+        `;
+      }).join("");
 
-      renderResumoCategorias();
+      renderResumoPlanilha();
     }
 
     function exportarPlanilhaCSV() {
-      const header = "data,tipo,categoria,descricao,valor,status";
+      const header = "data,tipo,segmento,descricao,parcela_atual,parcelas_total,valor_mensal,paga";
       const rows = planilhaLinhas.map(l =>
-        [l.data, l.tipo, l.categoria, l.descricao, l.valor, l.status]
+        [l.data, l.tipo, l.categoria, l.descricao, l.parcelasAtual, l.parcelasTotal, l.valor, l.pago ? "sim" : "nao"]
           .map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")
       );
-      const blob = new Blob([[header, ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
+      const blob = new Blob([[header, ...rows].join("
+")], { type: "text/csv;charset=utf-8;" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = "planilha-gastos.csv";
+      a.download = "planilha-financeira.csv";
       a.click();
       URL.revokeObjectURL(a.href);
     }
@@ -3232,40 +3348,26 @@
       if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
-        const txt = String(reader.result || "");
-        const lines = txt.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        const lines = String(reader.result || "").split(/?
+/).map(s => s.trim()).filter(Boolean);
         if (!lines.length) return;
-        const splitCsvLine = (line) => {
-          const out = [];
-          let cur = "", inQ = false;
-          for (let j = 0; j < line.length; j++) {
-            const ch = line[j];
-            if (ch === '"') {
-              if (inQ && line[j + 1] === '"') { cur += '"'; j++; }
-              else inQ = !inQ;
-            } else if ((ch === ',' || ch === ';') && !inQ) {
-              out.push(cur.trim()); cur = "";
-            } else cur += ch;
-          }
-          out.push(cur.trim());
-          return out;
-        };
-        const start = lines[0].toLowerCase().includes("categoria") ? 1 : 0;
+        const start = lines[0].toLowerCase().includes("segmento") || lines[0].toLowerCase().includes("categoria") ? 1 : 0;
         const parsed = [];
         for (let i = start; i < lines.length; i++) {
-          const cols = splitCsvLine(lines[i]);
+          const cols = lines[i].split(/[,;]/).map(s => s.replace(/^"|"$/g, "").trim());
           if (cols.length < 4) continue;
-          const tipoRaw = (cols[1] || "variavel").toLowerCase();
-          const tipo = ["receita", "fixo", "variavel", "divida"].includes(tipoRaw) ? tipoRaw : "variavel";
-          parsed.push({
+          const pagoRaw = (cols[7] || cols[6] || "").toLowerCase();
+          parsed.push(normalizarLinha({
             id: "csv_" + i + "_" + Math.random().toString(36).slice(2, 5),
-            data: cols[0] || new Date().toISOString().slice(0, 10),
-            tipo,
-            categoria: cols[2] || "Outros",
-            descricao: cols[3] || "",
-            valor: Math.max(0, parseFloat((cols[4] || "0").replace(",", ".")) || 0),
-            status: cols[5] || "Previsto"
-          });
+            data: cols[0],
+            tipo: cols[1],
+            categoria: cols[2],
+            descricao: cols[3],
+            parcelasAtual: cols[4] || 1,
+            parcelasTotal: cols[5] || 1,
+            valor: parseFloat(String(cols[6] || "0").replace(",", ".")) || 0,
+            pago: ["sim", "true", "pago", "paga", "1"].includes(pagoRaw)
+          }, i));
         }
         if (parsed.length) {
           planilhaLinhas = parsed;
@@ -3278,6 +3380,22 @@
       ev.target.value = "";
     }
 
+    function bindPlanilhaEventos() {
+      const on = (id, ev, fn) => { const el = document.getElementById(id); if (el) el.addEventListener(ev, fn); };
+      on("btnNovaLinhaPlanilha", "click", adicionarLinhaPlanilha);
+      on("btnModeloPlanilha", "click", carregarModeloPlanilha);
+      on("btnExportarCsvPlanilha", "click", exportarPlanilhaCSV);
+      on("btnImportarCsvPlanilha", "click", () => document.getElementById("fCsvPlanilha")?.click());
+      on("fCsvPlanilha", "change", importarPlanilhaCSV);
+      on("fFiltroTipo", "change", renderPlanilhaGastos);
+      on("fFiltroPagamento", "change", renderPlanilhaGastos);
+      on("fFiltroBusca", "input", renderPlanilhaGastos);
+      on("fSyncPlanilha", "change", () => { if (document.getElementById("fSyncPlanilha")?.checked) sincronizarPlanilhaParaRaioX(); });
+    }
+
+    carregarPlanilhaLocal();
+    bindPlanilhaEventos();
+    renderPlanilhaGastos();
     carregarPlanilhaLocal();
     renderPlanilhaGastos();
 
