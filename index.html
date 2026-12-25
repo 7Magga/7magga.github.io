@@ -626,6 +626,7 @@
             <li><strong>Ações / FIIs:</strong> sócio de empresas ou imóveis (oscila mais, pode pagar renda).</li>
             <li><strong>Poder de compra hoje:</strong> estimativa descontando a inflação do período.</li>
           </ul>
+        </div>
 
         <div class="card" id="labLeigosSimples">
           <h2>Simulador de cenários (simples)</h2>
@@ -654,11 +655,10 @@
             <div class="kpi"><span>Aporte p/ meta</span><strong id="lSimMeta">R$ 0,00</strong></div>
           </div>
           <div class="links" style="margin-top:6px;">
-            <button type="button" class="mini-chip" onclick="exportarJSON(); document.getElementById('labStatus').textContent='JSON copiado para a área de exportação'">Copiar JSON</button>
+            <button type="button" class="mini-chip" onclick="copiarJSON(this)">Copiar JSON</button>
             <button type="button" class="mini-chip" onclick="exportarCSV()">Baixar CSV</button>
             <button type="button" class="mini-chip" onclick="copiarLinkHash()">Copiar link</button>
           </div>
-        </div>
         </div>
       </div>
     </section>
@@ -838,7 +838,7 @@
           <span><span class="legend-dot" style="background: var(--line-total);"></span>Ativos/FIIs</span>
           <span><span class="legend-dot" style="background: var(--line-fundos);"></span>Fundos</span>
           <span><span class="legend-dot" style="background: var(--line-cdb);"></span>CDBs</span>
-          <span><span class="legend-dot" style="background: var(--line-div);"></span>Renda mensal estimada (4% a.a. / DY)</span>
+          <span><span class="legend-dot" style="background: var(--line-div);"></span><span id="rendaTexto"></span></span>
         </div>
         <svg id="graficoAlocacaoRenda" viewBox="0 0 800 220" preserveAspectRatio="none"></svg>
       </div>
@@ -921,9 +921,9 @@
             <label for="stPreset">Cenário de estresse</label>
             <select id="stPreset" onchange="rodarStressESaque()">
               <option value="base">Base (sem choque)</option>
-              <option value="juros_inflacao">Choque Juros + Inflação (+3% inf / -2% real)</option>
-              <option value="decada_perdida">Década perdida RV (-4% a.a. em 5 anos)</option>
-              <option value="compressao_dy">Compressão DY FIIs (-2.5% a.a.)</option>
+              <option value="juros_inflacao">Choque de juros (-2% a.a. no prazo todo)</option>
+              <option value="decada_perdida">Década perdida RV (-4% a.a. nos 5 primeiros anos)</option>
+              <option value="compressao_dy">Compressão DY (-2,5% a.a. na carteira toda)</option>
             </select>
           </div>
           <div>
@@ -937,7 +937,7 @@
           <div>
             <label for="sqRegra">Fila de resgate</label>
             <select id="sqRegra" onchange="rodarStressESaque()">
-              <option value="fifo">FIFO (menor IR regressivo primeiro)</option>
+              <option value="fifo">FIFO (aportes mais antigos primeiro)</option>
               <option value="proporcional">Proporcional ao saldo</option>
             </select>
           </div>
@@ -954,7 +954,7 @@
         </div>
         <div class="lab-kpis">
           <div class="lab-kpi"><span>Saldo restante pós-saque</span><strong id="sqRestante">R$ 0,00</strong></div>
-          <div class="lab-kpi"><span>IR FIFO estimado</span><strong id="sqIrFifo">R$ 0,00</strong></div>
+          <div class="lab-kpi"><span>IR estimado nos saques (como CDB)</span><strong id="sqIrFifo">R$ 0,00</strong></div>
           <div class="lab-kpi"><span>Taxa base equiv.</span><strong id="stTaxaBase">0,00% a.a.</strong></div>
           <div class="lab-kpi"><span>Taxa estressada</span><strong id="stTaxaStress">0,00% a.a.</strong></div>
         </div>
@@ -2093,6 +2093,8 @@
       });
 
       desenharGrafico(serieLabels, serieTotal, serieFundos, serieCdb, serieInvestido, serieDiv);
+      const rendaEl = document.getElementById("rendaTexto");
+      if (rendaEl) rendaEl.textContent = `Renda mensal pela regra dos 4%: ${fmt(totalFinal * 0.04 / 12)} · dividendos médios no período: ${fmt(totalDividendos / Math.max(1, meses))}/mês`;
       const svgAR = document.getElementById("graficoAlocacaoRenda");
       if (svgAR) {
         const rendaMensalRegra4 = (totalFinal * 0.04) / 12;
@@ -2100,17 +2102,16 @@
         const barras = [
           { label: "Ativos/FIIs", val: atvFinalTotal, cor: csColor("--line-total", "#0f172a") },
           { label: "Fundos", val: fndFinalTotal, cor: csColor("--line-fundos", "#475569") },
-          { label: "CDBs", val: cdbLiquidoTotal, cor: csColor("--line-cdb", "#64748b") },
-          { label: "Renda 4%/a (mês)", val: rendaMensalRegra4 * 120, cor: csColor("--line-div", "#b45309") }
+          { label: "CDBs", val: cdbLiquidoTotal, cor: csColor("--line-cdb", "#64748b") }
         ];
         const maxB = Math.max(...barras.map(b => b.val), 1);
         const baseY = 172;
         svgAR.innerHTML =
           `<line x1="48" y1="${baseY}" x2="760" y2="${baseY}" stroke="${csColor("--border", "#cbd5e1")}" />` +
           barras.map((b, i) => {
-            const x = 75 + i * 175;
+            const x = 120 + i * 225;
             const h = Math.max(4, (b.val / maxB) * 130);
-            const sub = i === 3 ? `${fmt(rendaMensalRegra4)}/mês · div méd ${fmt(rendaMensalDiv)}/mês` : fmt(b.val);
+            const sub = fmt(b.val);
             return `
               <rect x="${x}" y="${baseY - h}" width="115" height="${h}" rx="6" fill="${b.cor}" />
               <text x="${x + 57}" y="${baseY - h - 7}" text-anchor="middle" fill="currentColor" font-size="10.5">${sub}</text>
@@ -2146,7 +2147,6 @@
     setModo("peso");
     renderFundos();
     renderCdbs();
-    setModoApp(modoBoot);
 
     function setLabTab(id, btn) {
       document.querySelectorAll(".lab-panel").forEach(p => p.classList.remove("active"));
@@ -2154,20 +2154,6 @@
       const panel = document.getElementById("lab-" + id);
       if (panel) panel.classList.add("active");
       if (btn) btn.classList.add("active");
-      try {
-      if (location.hash && location.hash.startsWith("#fin=")) {
-        const raw = decodeURIComponent(escape(atob(location.hash.slice(5))));
-        const parsed = JSON.parse(raw);
-        aplicarEstadoFinancas(parsed.financas || parsed);
-      } else {
-        carregarFinancasLocal();
-        carregarPreferenciaVinculo();
-      }
-    } catch (e) {}
-    calcularFinancas();
-    atualizarLaboratorioOffline();
-    calcularFinancas();
-    setModoApp(modoBoot);
     }
 
     function calcularLeigosSimplesLab() {
@@ -2401,29 +2387,40 @@
 
       const cenarios = [
         { id: "base", nome: "Base (sem choque)", choque: 0 },
-        { id: "juros_inflacao", nome: "Choque Juros + Inflação", choque: -2.0 },
-        { id: "decada_perdida", nome: "Década perdida RV", choque: -4.0 },
+        { id: "juros_inflacao", nome: "Choque de juros", choque: -2.0 },
+        { id: "decada_perdida", nome: "Década perdida RV (5 anos)", choque: -4.0, duracao: 60 },
         { id: "compressao_dy", nome: "Compressão DY FIIs", choque: -2.5 }
       ];
       const atual = cenarios.find(c => c.id === preset) || cenarios[0];
 
-      const simCenario = (taxaAa) => {
-        const iM = Math.pow(1 + Math.max(0, taxaAa) / 100, 1 / 12) - 1;
+      const simCenario = (choque = 0, duracao = Infinity) => {
+        const mensalizar = (t) => Math.pow(1 + Math.max(0, t) / 100, 1 / 12) - 1;
+        const iNormal = mensalizar(base.taxaAa), iChoque = mensalizar(base.taxaAa + choque);
         let s = base.inicial;
         const curva = [s];
         for (let m = 1; m <= base.meses; m++) {
-          s = s * (1 + iM) + base.mensal;
+          s = s * (1 + (m <= duracao ? iChoque : iNormal)) + base.mensal;
           if (m % Math.max(1, Math.ceil(base.meses / 12)) === 0 || m === base.meses) curva.push(s);
         }
         return { final: s, curva };
       };
 
-      const baseSim = simCenario(base.taxaAa);
+      const baseSim = simCenario();
       const taxaStressAa = Math.max(0, base.taxaAa + atual.choque);
-      const stressSim = simCenario(taxaStressAa);
-      const iM = Math.pow(1 + taxaStressAa / 100, 1 / 12) - 1;
-
-      let lotes = [{ valor: stressSim.final, ir: regra === "fifo" ? 0.15 : 0.20 }];
+      const stressSim = simCenario(atual.choque, atual.duracao);
+      // Um lote por aporte: cada um com seu custo, ganho e idade
+      const taxaSaque = atual.duracao && base.meses > atual.duracao ? base.taxaAa : taxaStressAa;
+      const iM = Math.pow(1 + taxaSaque / 100, 1 / 12) - 1;
+      const taxaNoMes = (m) => {
+        const t = m <= (atual.duracao || Infinity) ? taxaStressAa : base.taxaAa;
+        return Math.pow(1 + t / 100, 1 / 12) - 1;
+      };
+      let lotes = [{ custo: base.inicial, valor: base.inicial, mes: 0 }];
+      for (let m = 1; m <= base.meses; m++) {
+        const i = taxaNoMes(m);
+        lotes.forEach(l => l.valor *= (1 + i));
+        lotes.push({ custo: base.mensal, valor: base.mensal, mes: m });
+      }
       let mesesSuportados = 0;
       let irAcum = 0;
 
@@ -2432,18 +2429,16 @@
         const totalAtual = lotes.reduce((s, l) => s + l.valor, 0);
         if (totalAtual <= 0.01) break;
         let retirar = Math.min(sqMensal, totalAtual);
-        if (regra === "fifo") {
-          for (const l of lotes) {
-            if (retirar <= 0) break;
-            const take = Math.min(l.valor, retirar);
-            l.valor -= take;
-            retirar -= take;
-            irAcum += take * 0.15 * 0.35;
-          }
-        } else {
-          const fator = totalAtual > 0 ? retirar / totalAtual : 0;
-          lotes.forEach(l => { l.valor *= (1 - fator); });
-          irAcum += retirar * 0.20 * 0.35;
+        const fator = retirar / totalAtual;
+        for (const l of lotes) {
+          if (l.valor <= 0) continue;
+          const take = regra === "fifo" ? Math.min(l.valor, retirar) : l.valor * fator;
+          const fracao = take / l.valor;
+          const ganho = Math.max(0, take - l.custo * fracao);
+          irAcum += ganho * aliquotaIr(base.meses + m - l.mes) / 100;
+          l.custo *= (1 - fracao);
+          l.valor -= take;
+          if (regra === "fifo") { retirar -= take; if (retirar <= 0.000001) break; }
         }
         mesesSuportados = m;
       }
@@ -2484,7 +2479,7 @@
       if (tbody) {
         tbody.innerHTML = cenarios.map(c => {
           const tC = Math.max(0, base.taxaAa + c.choque);
-          const sC = simCenario(tC).final;
+          const sC = simCenario(c.choque, c.duracao).final;
           const diff = sC - baseSim.final;
           const mark = c.id === preset ? " <strong>(ativo)</strong>" : "";
           return `<tr>
@@ -2611,6 +2606,14 @@
       document.getElementById("ioJson").value = JSON.stringify(coletarEstadoApp(), null, 2);
     }
 
+    function copiarJSON(btn) {
+      exportarJSON();
+      const avisar = (t) => { btn.textContent = t; setTimeout(() => btn.textContent = "Copiar JSON", 2000); };
+      if (!navigator.clipboard) return avisar("Cópia indisponível");
+      navigator.clipboard.writeText(document.getElementById("ioJson").value)
+        .then(() => avisar("Copiado"), () => avisar("Cópia bloqueada"));
+    }
+
     function importarJSONTexto() {
       try {
         const data = JSON.parse(document.getElementById("ioJson").value);
@@ -2622,12 +2625,31 @@
           document.getElementById("lTaxa").value = data.leigos.taxa ?? 10;
           document.getElementById("lInflacao").value = data.leigos.inflacao ?? 4.5;
           document.getElementById("lReinvestir").checked = data.leigos.reinvestir ?? true;
+          document.getElementById("lPeriodoTaxa").value = data.leigos.periodoTaxa === "mensal" ? "mensal" : "anual";
+          if (data.leigos.cdiRef) document.getElementById("lCdiRef").value = data.leigos.cdiRef;
         }
         if (data.experiente) {
-          ativos = Array.isArray(data.experiente.ativos) ? data.experiente.ativos : [];
-          fundos = Array.isArray(data.experiente.fundos) ? data.experiente.fundos : [];
-          cdbs = Array.isArray(data.experiente.cdbs) ? data.experiente.cdbs : [];
-          renderAtivos(); renderFundos(); renderCdbs();
+          const e = data.experiente;
+          const num = (v) => Number.isFinite(Number(v)) ? Number(v) : 0;
+          const limpar = (lista, textos, numeros) => (Array.isArray(lista) ? lista : []).map(item => {
+            const o = {};
+            textos.forEach(k => o[k] = String(item?.[k] ?? ""));
+            numeros.forEach(k => o[k] = num(item?.[k]));
+            return o;
+          });
+          ativos = limpar(e.ativos, ["nome"], ["peso", "valor", "cotas", "preco", "valorizacao", "dy"]);
+          fundos = limpar(e.fundos, ["nome"], ["rentabilidade12m", "precoCota", "taxaAdm", "baseInicial", "aporteMensal"]);
+          cdbs = limpar(e.cdbs, ["nome", "tipo"], ["percentualCdi", "taxaAnual", "spreadIpca", "baseInicial", "aporteMensal"]);
+          cdbs.forEach(c => { if (!["pos", "pre", "ipca"].includes(c.tipo)) c.tipo = "pos"; });
+          ["inicial", "mensal", "prazoValor", "cdiRef", "inflacao"].forEach(id => {
+            if (e[id] !== undefined) document.getElementById(id).value = num(e[id]);
+          });
+          if (e.prazoUnidade) document.getElementById("prazoUnidade").value = e.prazoUnidade === "meses" ? "meses" : "anos";
+          ["reinvestir", "descontarIrCdb"].forEach(id => {
+            if (typeof e[id] === "boolean") document.getElementById(id).checked = e[id];
+          });
+          setModo(["peso", "valor", "cotas"].includes(e.modo) ? e.modo : "peso");
+          renderFundos(); renderCdbs();
         }
         if (data.modoApp) setModoApp(data.modoApp);
         calcularLeigos(); simular();
@@ -2815,21 +2837,23 @@
     }
 
     function enviarParaLeigos() {
-      const sobra = Math.max(0, (parseFloat(document.getElementById("fRenda").value) || 0) - ((parseFloat(document.getElementById("fFixos").value) || 0) + (parseFloat(document.getElementById("fVariaveis").value) || 0) + (parseFloat(document.getElementById("fDividasParc").value) || 0)));
-      const aporte = Math.round(sobra * 0.7);
-      document.getElementById("lInicial").value = Math.round(parseFloat(document.getElementById("fReserva").value) || 0);
-      document.getElementById("lMensal").value = aporte;
-      document.getElementById("lPrazoValor").value = parseInt(document.getElementById("fHorizonte").value, 10) || 10;
+      const m = obterMetricasFinancas();
+      lCdbPct = null;
+      limparPerfilLeigos();
+      document.getElementById("lInicial").value = m.reserva;
+      document.getElementById("lMensal").value = m.aporteSug;
+      document.getElementById("lPrazoValor").value = m.horizonte;
       document.getElementById("lPrazoUnidade").value = "anos";
-      document.getElementById("lTaxa").value = parseFloat(document.getElementById("fRetornoAlvo").value) || 10;
+      document.getElementById("lPeriodoTaxa").value = "anual";
+      document.getElementById("lTaxa").value = m.retornoAa;
       setModoApp("leigos");
     }
 
     function enviarParaExperiente() {
-      const sobra = Math.max(0, (parseFloat(document.getElementById("fRenda").value) || 0) - ((parseFloat(document.getElementById("fFixos").value) || 0) + (parseFloat(document.getElementById("fVariaveis").value) || 0) + (parseFloat(document.getElementById("fDividasParc").value) || 0)));
-      document.getElementById("inicial").value = Math.round(parseFloat(document.getElementById("fReserva").value) || 0);
-      document.getElementById("mensal").value = Math.round(sobra * 0.7);
-      document.getElementById("prazoValor").value = parseInt(document.getElementById("fHorizonte").value, 10) || 10;
+      const m = obterMetricasFinancas();
+      document.getElementById("inicial").value = m.reserva;
+      document.getElementById("mensal").value = m.aporteSug;
+      document.getElementById("prazoValor").value = m.horizonte;
       document.getElementById("prazoUnidade").value = "anos";
       setModoApp("experiente");
     }
@@ -2928,6 +2952,7 @@
 
     const VINCULO_STORAGE_KEY = "simulador_vincular_financas_v1";
     let _sincronizandoFinancas = false;
+    const _ultimoSync = { leigos: null, experiente: null };
 
     function obterMetricasFinancas() {
       const renda = Math.max(0, parseFloat(document.getElementById("fRenda")?.value) || 0);
@@ -2979,7 +3004,9 @@
         const vincL = document.getElementById("lVincularFinancas")?.checked ?? true;
         const vincE = document.getElementById("expVincularFinancas")?.checked ?? true;
 
-        if (vincL) {
+        const assinatura = JSON.stringify(m);
+        if (vincL && _ultimoSync.leigos !== assinatura) {
+          _ultimoSync.leigos = assinatura;
           document.getElementById("lInicial").value = m.reserva;
           document.getElementById("lMensal").value = m.aporteSug;
           document.getElementById("lPrazoValor").value = m.horizonte;
@@ -2987,19 +3014,22 @@
           if (lCdbPct === null) document.getElementById("lTaxa").value = m.retornoAa;
           const stL = document.getElementById("lSyncStatus");
           if (stL) stL.textContent = `Aplicado de Minhas Finanças: inicial ${m.reserva.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}, mensal ${m.aporteSug.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}, ${m.horizonte} anos.`;
-        } else {
+        } else if (!vincL) {
+          _ultimoSync.leigos = null;
           const stL = document.getElementById("lSyncStatus");
           if (stL) stL.textContent = "Modo manual (desvinculado de Minhas Finanças).";
         }
 
-        if (vincE) {
+        if (vincE && _ultimoSync.experiente !== assinatura) {
+          _ultimoSync.experiente = assinatura;
           document.getElementById("inicial").value = m.reserva;
           document.getElementById("mensal").value = m.aporteSug;
           document.getElementById("prazoValor").value = m.horizonte;
           document.getElementById("prazoUnidade").value = "anos";
           const stE = document.getElementById("expSyncStatus");
           if (stE) stE.textContent = `Aplicado de Minhas Finanças: inicial ${m.reserva.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}, mensal ${m.aporteSug.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}, ${m.horizonte} anos.`;
-        } else {
+        } else if (!vincE) {
+          _ultimoSync.experiente = null;
           const stE = document.getElementById("expSyncStatus");
           if (stE) stE.textContent = "Modo manual (desvinculado de Minhas Finanças).";
         }
@@ -3027,17 +3057,6 @@
     const _simularOrig = simular;
     simular = function() { _simularOrig(); if (typeof atualizarLaboratorioOffline === "function") atualizarLaboratorioOffline(); };
 
-    // Carregar estado do hash se existir
-    try {
-      if (location.hash && location.hash.startsWith("#state=")) {
-        const raw = decodeURIComponent(escape(atob(location.hash.slice(7))));
-        document.getElementById("ioJson").value = raw;
-        importarJSONTexto();
-      }
-    } catch (e) {}
-    atualizarLaboratorioOffline();
-
-
     const PLANILHA_STORAGE_KEY = "simulador_financas_planilha_v2";
     const CORES_SEGMENTO = ["#0f172a", "#2563eb", "#0d9488", "#d97706", "#dc2626", "#7c3aed", "#475569", "#db2777"];
 
@@ -3058,7 +3077,7 @@
       const tipoRaw = String(l.tipo || "variavel").toLowerCase();
       const tipo = ["receita", "fixo", "variavel", "divida"].includes(tipoRaw) ? tipoRaw : "variavel";
       return {
-        id: l.id || ("p_" + Date.now() + "_" + idx),
+        id: /^[\w-]+$/.test(l.id) ? l.id : ("p_" + Date.now() + "_" + idx),
         data: l.data || new Date().toISOString().slice(0, 10),
         tipo,
         categoria: (l.categoria || "Outros").trim() || "Outros",
@@ -3334,7 +3353,7 @@
         [l.data, l.tipo, l.categoria, l.descricao, l.parcelasAtual, l.parcelasTotal, l.valor, l.pago ? "sim" : "nao"]
           .map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")
       );
-      const blob = new Blob([[header, ...rows].join("\\n")], { type: "text/csv;charset=utf-8;" });
+      const blob = new Blob([[header, ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
       a.download = "planilha-financeira.csv";
@@ -3342,19 +3361,35 @@
       URL.revokeObjectURL(a.href);
     }
 
+    function dividirLinhaCSV(linha, sep) {
+      const cols = [];
+      let cur = "", aspas = false;
+      for (let i = 0; i < linha.length; i++) {
+        const c = linha[i];
+        if (aspas) {
+          if (c === '"' && linha[i + 1] === '"') { cur += '"'; i++; }
+          else if (c === '"') aspas = false;
+          else cur += c;
+        } else if (c === '"' && cur.trim() === "") { aspas = true; cur = ""; }
+        else if (c === sep) { cols.push(cur.trim()); cur = ""; }
+        else cur += c;
+      }
+      cols.push(cur.trim());
+      return cols;
+    }
+
     function importarPlanilhaCSV(ev) {
       const file = ev.target && ev.target.files && ev.target.files[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
-        const lines = String(reader.result || "").split(/
-?
-/).map(s => s.trim()).filter(Boolean);
+        const lines = String(reader.result || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
         if (!lines.length) return;
         const start = lines[0].toLowerCase().includes("segmento") || lines[0].toLowerCase().includes("categoria") ? 1 : 0;
         const parsed = [];
+        const sep = lines[0].includes(";") && !lines[0].includes(",") ? ";" : ",";
         for (let i = start; i < lines.length; i++) {
-          const cols = lines[i].split(/[,;]/).map(s => s.replace(/^"|"$/g, "").trim());
+          const cols = dividirLinhaCSV(lines[i], sep);
           if (cols.length < 4) continue;
           const pagoRaw = (cols[7] || cols[6] || "").toLowerCase();
           parsed.push(normalizarLinha({
@@ -3393,11 +3428,49 @@
       on("fSyncPlanilha", "change", () => { if (document.getElementById("fSyncPlanilha")?.checked) sincronizarPlanilhaParaRaioX(); });
     }
 
+    // Os gráficos esticam (preserveAspectRatio="none"); compensa para o texto não distorcer
+    function ajustarTextoSvg(svg) {
+      const vb = svg.viewBox.baseVal, r = svg.getBoundingClientRect();
+      if (!vb || !vb.width || !r.width) return;
+      const sx = r.width / vb.width, sy = r.height / vb.height;
+      const f = Math.min(1, Math.max(0.75, sx * 2)) / sy;
+      svg.querySelectorAll("text").forEach(t => {
+        const x = +t.getAttribute("x"), y = +t.getAttribute("y");
+        if (x > vb.width - 60) t.setAttribute("text-anchor", "end");
+        let kx = f * sy * sy / sx;
+        const len = t.getComputedTextLength();
+        if (x < 120 && t.getAttribute("text-anchor") === "end" && len) kx = Math.min(kx, x / len);
+        t.setAttribute("transform", `translate(${x} ${y}) scale(${kx} ${f * sy}) translate(${-x} ${-y})`);
+      });
+    }
+    document.querySelectorAll('svg[preserveAspectRatio="none"]').forEach(svg => {
+      new MutationObserver(() => ajustarTextoSvg(svg)).observe(svg, { childList: true });
+      new ResizeObserver(() => ajustarTextoSvg(svg)).observe(svg);
+    });
+
+    // Inicialização: roda por último, com todas as variáveis já declaradas
+    function lerHash(prefixo) {
+      if (!location.hash.startsWith(prefixo)) return null;
+      try { return decodeURIComponent(escape(atob(location.hash.slice(prefixo.length)))); }
+      catch (e) { return null; }
+    }
     carregarPlanilhaLocal();
     bindPlanilhaEventos();
+    carregarPreferenciaVinculo();
+    carregarFinancasLocal();
+    try {
+      const fin = lerHash("#fin=");
+      if (fin) { const p = JSON.parse(fin); aplicarEstadoFinancas(p.financas || p); }
+    } catch (e) {}
     renderPlanilhaGastos();
-    carregarPlanilhaLocal();
-    renderPlanilhaGastos();
+    calcularFinancas();
+    setModoApp(modoBoot);
+    const estadoHash = lerHash("#state=");
+    if (estadoHash) {
+      document.getElementById("ioJson").value = estadoHash;
+      importarJSONTexto();
+    }
+    atualizarLaboratorioOffline();
 
   </script>
 </body>
