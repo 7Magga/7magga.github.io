@@ -1,5 +1,5 @@
 // Rede primeiro (para publicações novas aparecerem); cache só quando estiver offline
-const CACHE = "financas-v1";
+const CACHE = "financas-v2";
 const ARQUIVOS = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", (e) => {

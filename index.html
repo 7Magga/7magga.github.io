@@ -468,6 +468,49 @@
     #viewFinancas .cat-track { height:10px; border-radius:999px; background:var(--border); overflow:hidden; }
     #viewFinancas .cat-fill { height:100%; background:var(--primary); border-radius:999px; }
 
+  
+    /* Privacidade / Ocultar valores */
+    html.privacy-mode .money-mask,
+    html.privacy-mode .kpi strong,
+    html.privacy-mode .lab-kpi strong,
+    html.privacy-mode #fPlanilhaTotais strong {
+      filter: blur(7px);
+      user-select: none;
+      transition: filter 0.18s ease;
+    }
+    html.privacy-mode .chart-box svg,
+    html.privacy-mode .lab-svg {
+      filter: blur(6px);
+      transition: filter 0.18s ease;
+    }
+    .btn-privacy.active {
+      background: var(--primary) !important;
+      color: var(--primary-ink) !important;
+    }
+    .feat-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .feat-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .feat-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    @media (max-width: 860px) { .feat-grid-4, .feat-grid-3 { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 560px) { .feat-grid-4, .feat-grid-3, .feat-grid-2 { grid-template-columns: 1fr; } }
+    .debt-row {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 0.9fr 1fr 0.7fr auto;
+      gap: 8px;
+      align-items: end;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 8px;
+    }
+    @media (max-width: 820px) { .debt-row { grid-template-columns: 1fr 1fr; } }
+    .annual-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); }
+    table.annual-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; min-width: 820px; }
+    table.annual-table th, table.annual-table td { padding: 8px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+    table.annual-table th:first-child, table.annual-table td:first-child { text-align: left; font-weight: 600; position: sticky; left: 0; background: var(--surface); }
+    .staging-wrap { max-height: 280px; overflow: auto; border: 1px solid var(--border); border-radius: 10px; margin-top: 10px; }
+    .badge-verdict { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; border: 1px solid var(--border); background: var(--bg); }
+
   </style>
 </head>
 <body>
@@ -487,6 +530,7 @@
           <button id="hdrLight" class="active" onclick="setTemaGlobal('light')">Claro</button>
           <button id="hdrDark" onclick="setTemaGlobal('dark')">Escuro</button>
         </div>
+        <button id="btnPrivacidade" type="button" class="seg btn-privacy" style="padding:7px 12px; font-size:0.82rem; font-weight:500; cursor:pointer;" onclick="togglePrivacidade()" title="Ocultar valores em público (Alt+H)">Ocultar valores</button>
       </div>
     </header>
 
@@ -1125,7 +1169,10 @@
               <button type="button" class="btn-fin sec" id="btnModeloPlanilha">Carregar modelo</button>
               <button type="button" class="btn-fin sec" id="btnExportarCsvPlanilha">Baixar CSV</button>
               <button type="button" class="btn-fin sec" id="btnImportarCsvPlanilha">Importar CSV</button>
+              <button type="button" class="btn-fin sec" onclick="document.getElementById('fExtratoArquivo').click()">Importar Extrato (OFX/CSV)</button>
+              <button type="button" class="btn-fin sec" onclick="baixarICSvencimentos()">Calendário (.ics)</button>
               <input id="fCsvPlanilha" type="file" accept=".csv,text/csv" style="display:none;" />
+              <input id="fExtratoArquivo" type="file" accept=".ofx,.qfx,.csv,.txt,text/plain,text/csv" style="display:none;" onchange="importarExtratoArquivo(event)" />
             </div>
           </div>
 
@@ -1164,6 +1211,36 @@
                 <input id="fSyncPlanilha" type="checkbox" style="width:auto;" checked />
                 <span>Sincronizar mês atual com Raio-X</span>
               </label>
+            </div>
+          </div>
+
+          
+          <div id="extratoStagingBox" style="display:none; margin-top:12px; padding:14px; border:1px solid var(--border); border-radius:12px; background:var(--bg);">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <div>
+                <strong id="extratoStagingTitulo">Prévia do extrato</strong>
+                <span class="helper" id="extratoStagingResumo" style="margin:0 0 0 8px;"></span>
+              </div>
+              <div class="btn-row" style="margin-top:0;">
+                <button type="button" class="btn-fin" onclick="confirmarImportacaoExtrato()">Somar aos lançamentos</button>
+                <button type="button" class="btn-fin sec" onclick="cancelarImportacaoExtrato()">Cancelar</button>
+              </div>
+            </div>
+            <div class="staging-wrap">
+              <table class="sheet-table" style="min-width:740px;">
+                <thead>
+                  <tr>
+                    <th style="width:44px;">Incluir</th>
+                    <th style="width:120px;">Data</th>
+                    <th style="width:110px;">Tipo</th>
+                    <th style="width:150px;">Segmento sugerido</th>
+                    <th>Descrição</th>
+                    <th style="width:120px;">Valor (R$)</th>
+                    <th style="width:90px;">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="extratoStagingBody"></tbody>
+              </table>
             </div>
           </div>
 
@@ -1338,6 +1415,124 @@
             <button type="button" class="btn-fin" onclick="adicionarBem()">Adicionar</button>
           </div>
           <div id="xPatrimonio" style="margin-top:12px;"></div>
+        </div>
+
+
+        <div class="card" id="cardPossoComprar">
+          <h2>4. "Posso comprar?" — À vista vs. Parcelado</h2>
+          <p class="helper">Compare pagar à vista com desconto (e custo de oportunidade) versus parcelar, vendo o impacto na sobra mensal e na meta.</p>
+          <div class="feat-grid-4">
+            <div>
+              <label for="pcPrecoVista">Preço à vista (R$)</label>
+              <input id="pcPrecoVista" type="number" value="3000" min="0" step="50" oninput="calcularPossoComprar()" />
+            </div>
+            <div>
+              <label for="pcDescontoVista">Desconto à vista (%)</label>
+              <input id="pcDescontoVista" type="number" value="5" min="0" max="50" step="0.5" oninput="calcularPossoComprar()" />
+            </div>
+            <div>
+              <label for="pcParcelas">Nº de parcelas</label>
+              <input id="pcParcelas" type="number" value="10" min="1" max="84" step="1" oninput="calcularPossoComprar()" />
+            </div>
+            <div>
+              <label for="pcJurosMensal">Juros do parcelamento (% a.m.)</label>
+              <input id="pcJurosMensal" type="number" value="1.2" min="0" max="20" step="0.1" oninput="calcularPossoComprar()" />
+            </div>
+          </div>
+          <div class="feat-grid-2" style="margin-top:10px;">
+            <div>
+              <label for="pcRetornoAnual">Rendimento de oportunidade (% a.a.)</label>
+              <input id="pcRetornoAnual" type="number" value="10.5" min="0" max="40" step="0.5" oninput="calcularPossoComprar()" />
+            </div>
+            <div style="display:flex; align-items:flex-end;">
+              <span class="badge-verdict" id="pcVeredito">Calculando...</span>
+            </div>
+          </div>
+          <div class="kpis" style="margin-top:12px;">
+            <div class="kpi"><span>À vista (c/ desconto)</span><strong id="pcKpiVista">R$ 0,00</strong></div>
+            <div class="kpi"><span>Total parcelado</span><strong id="pcKpiParcelado">R$ 0,00</strong></div>
+            <div class="kpi"><span>Nova sobra mensal</span><strong id="pcKpiSobra">R$ 0,00</strong></div>
+            <div class="kpi"><span>Impacto na meta (horizonte)</span><strong id="pcKpiImpactoMeta">R$ 0,00</strong></div>
+          </div>
+          <p class="helper" id="pcDetalhe" style="margin:0;"></p>
+        </div>
+
+        <div class="card" id="cardQuitacaoDividas">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div>
+              <h2 style="margin:0 0 4px;">5. Plano de quitação de dívidas (Avalanche vs. Snowball)</h2>
+              <p class="helper" style="margin:0;">Cadastre suas dívidas e compare <strong>maior juro primeiro</strong> (Avalanche) com <strong>menor saldo primeiro</strong> (Snowball).</p>
+            </div>
+            <div class="btn-row" style="margin-top:0;">
+              <button type="button" class="btn-fin" onclick="adicionarDividaPlano()">+ Adicionar dívida</button>
+              <button type="button" class="btn-fin sec" onclick="baixarICSvencimentos()">Exportar lembretes (.ics)</button>
+            </div>
+          </div>
+          <div class="feat-grid-2" style="margin:12px 0;">
+            <div>
+              <label for="dvExtraMensal">Aporte extra mensal para dívidas (R$)</label>
+              <input id="dvExtraMensal" type="number" value="400" min="0" step="50" oninput="calcularQuitacaoDividas()" />
+            </div>
+            <div>
+              <label for="dvEstrategiaDestaque">Estratégia em destaque</label>
+              <select id="dvEstrategiaDestaque" onchange="calcularQuitacaoDividas()">
+                <option value="avalanche" selected>Avalanche (maior juro primeiro)</option>
+                <option value="snowball">Snowball (menor saldo primeiro)</option>
+              </select>
+            </div>
+          </div>
+          <div id="dvLista"></div>
+          <div class="kpis" style="margin-top:12px;">
+            <div class="kpi"><span>Avalanche (meses / juros)</span><strong id="dvKpiAvalanche">—</strong></div>
+            <div class="kpi"><span>Snowball (meses / juros)</span><strong id="dvKpiSnowball">—</strong></div>
+            <div class="kpi"><span>Economia de juros</span><strong id="dvKpiEconomia">R$ 0,00</strong></div>
+            <div class="kpi"><span>Ordem de ataque</span><strong id="dvKpiOrdem" style="font-size:0.95rem;">—</strong></div>
+          </div>
+          <div class="chart-box">
+            <div class="legend" style="display:flex; gap:14px; flex-wrap:wrap; font-size:0.8rem; color:var(--muted); margin-bottom:8px;">
+              <span><span class="dot" style="background:#0f172a;"></span>Avalanche (saldo restante)</span>
+              <span><span class="dot" style="background:#2563eb;"></span>Snowball (saldo restante)</span>
+            </div>
+            <svg id="dvGrafico" viewBox="0 0 800 210" preserveAspectRatio="none"></svg>
+          </div>
+        </div>
+
+        <div class="card" id="cardVisaoAnual">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div>
+              <h2 style="margin:0 0 4px;">6. Visão anual (receitas, gastos e investimentos)</h2>
+              <p class="helper" style="margin:0;">Consolidado mês a mês combinando lançamentos reais da planilha e projeção recorrente do ano.</p>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <select id="anualAno" onchange="renderVisaoAnual()" style="width:120px;">
+                <option value="2026" selected>2026</option>
+                <option value="2027">2027</option>
+                <option value="2028">2028</option>
+              </select>
+              <button type="button" class="btn-fin sec" onclick="exportarVisaoAnualCSV()">Baixar CSV anual</button>
+            </div>
+          </div>
+          <div class="kpis" style="margin-top:12px;">
+            <div class="kpi"><span>Receitas no ano</span><strong id="anKpiRec">R$ 0,00</strong></div>
+            <div class="kpi"><span>Gastos no ano</span><strong id="anKpiGastos">R$ 0,00</strong></div>
+            <div class="kpi"><span>Investimentos / Sobra</span><strong id="anKpiInv">R$ 0,00</strong></div>
+            <div class="kpi"><span>Taxa de poupança anual</span><strong id="anKpiTaxa">0%</strong></div>
+          </div>
+          <div class="chart-box" style="margin-bottom:12px;">
+            <svg id="anGrafico" viewBox="0 0 800 220" preserveAspectRatio="none"></svg>
+          </div>
+          <div class="annual-table-wrap">
+            <table class="annual-table">
+              <thead>
+                <tr>
+                  <th>Métrica</th>
+                  <th>Jan</th><th>Fev</th><th>Mar</th><th>Abr</th><th>Mai</th><th>Jun</th>
+                  <th>Jul</th><th>Ago</th><th>Set</th><th>Out</th><th>Nov</th><th>Dez</th>
+                </tr>
+              </thead>
+              <tbody id="anTabelaBody"></tbody>
+            </table>
+          </div>
         </div>
 
         <div class="card">
@@ -4166,6 +4361,513 @@
     if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
       navigator.serviceWorker.register("sw.js").catch(() => {});
     }
+
+  
+    // === NOVAS FUNCIONALIDADES (GITHUB PAGES / OFFLINE) ===
+    const PRIVACY_KEY = "simulador_privacidade_v1";
+    const DIVIDAS_KEY = "simulador_dividas_plano_v1";
+    let _extratoPendente = [];
+    let _dividasPlano = [
+      { id: "d1", nome: "Cartão rotativo", saldo: 3200, juros: 11.5, minima: 250, dia: 10 },
+      { id: "d2", nome: "Empréstimo pessoal", saldo: 6800, juros: 2.4, minima: 380, dia: 20 },
+      { id: "d3", nome: "Financiamento veículo", saldo: 14500, juros: 1.3, minima: 620, dia: 5 }
+    ];
+
+    function togglePrivacidade(forcar) {
+      const ativo = typeof forcar === "boolean" ? forcar : !document.documentElement.classList.contains("privacy-mode");
+      document.documentElement.classList.toggle("privacy-mode", ativo);
+      const btn = document.getElementById("btnPrivacidade");
+      if (btn) {
+        btn.classList.toggle("active", ativo);
+        btn.textContent = ativo ? "Mostrar valores" : "Ocultar valores";
+      }
+      try { localStorage.setItem(PRIVACY_KEY, ativo ? "1" : "0"); } catch (e) {}
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.altKey && (e.key === "h" || e.key === "H")) {
+        e.preventDefault();
+        togglePrivacidade();
+      }
+    });
+
+    function sugerirSegmentoExtrato(desc, tipo) {
+      const d = String(desc || "").toLowerCase();
+      if (tipo === "receita" || /salario|salário|pix rec|transferencia rec|provento|dividendo|rendimento|pagamento/.test(d)) {
+        if (/dividendo|jcp|rendimento|tesouro|corretora/.test(d)) return "Investimentos";
+        return "Salário";
+      }
+      if (/aluguel|condominio|condomínio|iptu|imobiliaria/.test(d)) return "Moradia";
+      if (/luz|energia|enel|cemig|agua|água|sabesp|internet|vivo|claro|tim|gas|gás/.test(d)) return "Contas";
+      if (/mercado|supermercado|atacadao|assaí|assai|padaria|ifood|rappi|restaurante|cafe|café/.test(d)) return "Alimentação";
+      if (/uber|99|posto|combustivel|combustível|gasolina|metro|metrô|onibus|ônibus|pedagio|estacionamento/.test(d)) return "Transporte";
+      if (/farmacia|farmácia|drogaria|hospital|clinica|clínica|medico|médico|exame|unimed/.test(d)) return "Saúde";
+      if (/netflix|spotify|cinema|steam|bar|show|viagem|hotel|airbnb|lazer/.test(d)) return "Lazer";
+      if (/escola|faculdade|curso|udemy|livro|mensalidade/.test(d)) return "Educação";
+      if (/fatura|parcela|emprestimo|empréstimo|financiamento|cartao|cartão|juros/.test(d)) return "Dívidas";
+      return "Outros";
+    }
+
+    function parseDataExtrato(raw) {
+      const s = String(raw || "").trim();
+      if (/^\d{8}/.test(s)) return `${s.slice(0,4)}-${s.slice(4,6)}-${s.slice(6,8)}`;
+      const mIso = s.match(/(\d{4})[-/](\d{2})[-/](\d{2})/);
+      if (mIso) return `${mIso[1]}-${mIso[2]}-${mIso[3]}`;
+      const mBr = s.match(/(\d{2})[/-](\d{2})[/-](\d{4})/);
+      if (mBr) return `${mBr[3]}-${mBr[2]}-${mBr[1]}`;
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function parseValorExtrato(raw) {
+      let s = String(raw || "").replace(/[R$\s]/g, "").trim();
+      if (!s) return 0;
+      const neg = /^\(.*\)$/.test(s) || s.startsWith("-");
+      s = s.replace(/[()+-]/g, "");
+      if (s.includes(",") && s.includes(".")) {
+        s = s.lastIndexOf(",") > s.lastIndexOf(".") ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
+      } else if (s.includes(",")) {
+        s = s.replace(",", ".");
+      }
+      const v = parseFloat(s) || 0;
+      return neg ? -Math.abs(v) : v;
+    }
+
+    function parseOFX(texto) {
+      const blocos = texto.match(/<STMTTRN>[\s\S]*?(?:<\/STMTTRN>|(?=\s*<STMTTRN>)|(?=\s*<\/BANKTRANLIST>))/gi) || [];
+      const tag = (b, nome) => {
+        const m = b.match(new RegExp(`<${nome}>([^<\r\n]+)`, "i"));
+        return m ? m[1].trim() : "";
+      };
+      return blocos.map((b, i) => {
+        const amt = parseValorExtrato(tag(b, "TRNAMT"));
+        const desc = (tag(b, "MEMO") || tag(b, "NAME") || `Transação OFX ${i + 1}`).replace(/&amp;/g, "&");
+        const fitid = tag(b, "FITID");
+        const data = parseDataExtrato(tag(b, "DTPOSTED"));
+        const tipo = amt >= 0 ? "receita" : "variavel";
+        return {
+          idx: i,
+          incluir: true,
+          fitid,
+          data,
+          tipo,
+          categoria: sugerirSegmentoExtrato(desc, tipo),
+          descricao: desc,
+          valor: Math.abs(amt),
+          pago: true
+        };
+      }).filter(item => item.valor > 0);
+    }
+
+    function parseCSVExtrato(texto) {
+      const linhas = texto.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (!linhas.length) return [];
+      const sep = linhas[0].includes(";") ? ";" : (linhas[0].includes("\t") ? "\t" : ",");
+      const splitRow = (line) => line.split(new RegExp(`${sep}(?=(?:[^"]*"[^"]*")*[^"]*$)`))
+        .map(c => c.replace(/^"|"$/g, "").trim());
+      const cols0 = splitRow(linhas[0]).map(c => c.toLowerCase());
+      const temCabecalho = cols0.some(c => /data|date|valor|amount|hist|desc|memo|lanç/.test(c));
+      const idxData = Math.max(0, cols0.findIndex(c => /data|date/.test(c)));
+      const idxDesc = temCabecalho ? Math.max(1, cols0.findIndex(c => /desc|hist|memo|nome|estab/.test(c))) : 1;
+      const idxVal = temCabecalho ? Math.max(2, cols0.findIndex(c => /valor|amount|quant|saldo/.test(c))) : 2;
+      const out = [];
+      for (let i = temCabecalho ? 1 : 0; i < linhas.length; i++) {
+        const c = splitRow(linhas[i]);
+        if (c.length < 2) continue;
+        const amt = parseValorExtrato(c[idxVal] ?? c[c.length - 1]);
+        if (!amt) continue;
+        const desc = c[idxDesc] || `Lançamento ${i}`;
+        const tipo = amt >= 0 ? "receita" : "variavel";
+        out.push({
+          idx: i,
+          incluir: true,
+          fitid: "",
+          data: parseDataExtrato(c[idxData] || c[0]),
+          tipo,
+          categoria: sugerirSegmentoExtrato(desc, tipo),
+          descricao: desc,
+          valor: Math.abs(amt),
+          pago: true
+        });
+      }
+      return out;
+    }
+
+    function importarExtratoArquivo(ev) {
+      const file = ev.target && ev.target.files && ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const raw = String(reader.result || "");
+        const isOfx = /\.ofx|\.qfx$/i.test(file.name) || /<OFX>|<STMTTRN>/i.test(raw);
+        const itens = isOfx ? parseOFX(raw) : parseCSVExtrato(raw);
+        _extratoPendente = itens;
+        renderStagingExtrato(file.name, itens);
+      };
+      reader.readAsText(file, "utf-8");
+      ev.target.value = "";
+    }
+
+    function renderStagingExtrato(nomeArquivo, itens) {
+      const box = document.getElementById("extratoStagingBox");
+      const body = document.getElementById("extratoStagingBody");
+      if (!box || !body) return;
+      document.getElementById("extratoStagingTitulo").textContent = `Prévia do extrato: ${nomeArquivo}`;
+      document.getElementById("extratoStagingResumo").textContent = `${itens.length} lançamentos detectados (serão somados, sem substituir).`;
+      const segmentos = ["Salário", "Moradia", "Contas", "Alimentação", "Transporte", "Saúde", "Lazer", "Educação", "Dívidas", "Investimentos", "Outros"];
+      body.innerHTML = itens.map((it, i) => `
+        <tr>
+          <td style="text-align:center;"><input type="checkbox" ${it.incluir ? "checked" : ""} onchange="_extratoPendente[${i}].incluir = this.checked" /></td>
+          <td><input type="date" value="${escapeAttr(it.data)}" onchange="_extratoPendente[${i}].data = this.value" /></td>
+          <td>
+            <select onchange="_extratoPendente[${i}].tipo = this.value">
+              <option value="receita" ${it.tipo === "receita" ? "selected" : ""}>Receita</option>
+              <option value="fixo" ${it.tipo === "fixo" ? "selected" : ""}>Fixo</option>
+              <option value="variavel" ${it.tipo === "variavel" ? "selected" : ""}>Variável</option>
+              <option value="divida" ${it.tipo === "divida" ? "selected" : ""}>Dívida</option>
+            </select>
+          </td>
+          <td>
+            <select onchange="_extratoPendente[${i}].categoria = this.value">
+              ${segmentos.map(s => `<option value="${s}" ${it.categoria === s ? "selected" : ""}>${s}</option>`).join("")}
+            </select>
+          </td>
+          <td><input type="text" value="${escapeAttr(it.descricao)}" oninput="_extratoPendente[${i}].descricao = this.value" /></td>
+          <td><input type="number" step="0.01" min="0" value="${it.valor}" oninput="_extratoPendente[${i}].valor = parseFloat(this.value) || 0" /></td>
+          <td>${it.pago ? "Pago" : "Aberto"}</td>
+        </tr>
+      `).join("");
+      box.style.display = "block";
+    }
+
+    function confirmarImportacaoExtrato() {
+      const selecionados = _extratoPendente.filter(it => it.incluir && it.valor > 0);
+      if (!selecionados.length) return cancelarImportacaoExtrato();
+      const existentes = new Set(planilhaLinhas.map(l => `${l.data}|${l.tipo}|${Number(l.valor).toFixed(2)}|${String(l.descricao || "").trim().toLowerCase()}`));
+      let adicionados = 0, ignorados = 0;
+      selecionados.forEach((it, i) => {
+        const chave = `${it.data}|${it.tipo}|${Number(it.valor).toFixed(2)}|${String(it.descricao || "").trim().toLowerCase()}`;
+        if (existentes.has(chave)) { ignorados++; return; }
+        existentes.add(chave);
+        planilhaLinhas.unshift(normalizarLinha({
+          id: "ext_" + Date.now() + "_" + i + "_" + Math.random().toString(36).slice(2, 5),
+          data: it.data,
+          tipo: it.tipo,
+          categoria: it.categoria,
+          descricao: it.descricao,
+          parcelasAtual: 1,
+          parcelasTotal: 1,
+          valor: it.valor,
+          pago: it.pago
+        }, i));
+        adicionados++;
+      });
+      salvarPlanilhaLocal();
+      renderPlanilhaGastos();
+      sincronizarPlanilhaParaRaioX();
+      renderVisaoAnual();
+      cancelarImportacaoExtrato();
+      const st = document.getElementById("fPlanilhaStatus");
+      if (st) st.textContent = `Extrato somado: +${adicionados} lançamentos (${ignorados} duplicados ignorados).`;
+    }
+
+    function cancelarImportacaoExtrato() {
+      _extratoPendente = [];
+      const box = document.getElementById("extratoStagingBox");
+      if (box) box.style.display = "none";
+    }
+
+    function gerarICSvencimentos() {
+      const esc = (s) => String(s || "").replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+      const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z/, "Z");
+      const eventos = [];
+      planilhaLinhas.filter(l => l.tipo !== "receita" && !l.pago).forEach((l, i) => {
+        const iso = (l.vencimento || l.data || new Date().toISOString().slice(0, 10)).replace(/-/g, "");
+        const valorFmt = Number(l.valor || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+        eventos.push([
+          "BEGIN:VEVENT",
+          `UID:fin-${l.id || i}@simulador.local`,
+          `DTSTAMP:${stamp}`,
+          `DTSTART;VALUE=DATE:${iso}`,
+          `SUMMARY:${esc("Vencimento: " + (l.descricao || l.categoria || "Conta") + " (" + valorFmt + ")")}`,
+          `DESCRIPTION:${esc("Segmento: " + (l.categoria || "Outros") + " | Parcela " + (l.parcelasAtual || 1) + "/" + (l.parcelasTotal || 1))}`,
+          "BEGIN:VALARM",
+          "TRIGGER:-P1D",
+          "ACTION:DISPLAY",
+          "DESCRIPTION:Lembrete de vencimento financeiro",
+          "END:VALARM",
+          "END:VEVENT"
+        ].join("\r\n"));
+      });
+      if (!eventos.length) {
+        const iso = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+        eventos.push(["BEGIN:VEVENT", `UID:fin-ok@simulador.local`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${iso}`, "SUMMARY:Revisão financeira mensal", "END:VEVENT"].join("\r\n"));
+      }
+      return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Simulador Financas//PT-BR", ...eventos, "END:VCALENDAR"].join("\r\n");
+    }
+
+    function baixarICSvencimentos() {
+      const ics = gerarICSvencimentos();
+      const blob = new Blob([ics], { type: "text/calendar;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "vencimentos-financas.ics";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    function salvarDividasPlano() {
+      try { localStorage.setItem(DIVIDAS_KEY, JSON.stringify(_dividasPlano)); } catch (e) {}
+    }
+    function carregarDividasPlano() {
+      try {
+        const raw = localStorage.getItem(DIVIDAS_KEY);
+        if (!raw) return;
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr) && arr.length) _dividasPlano = arr;
+      } catch (e) {}
+    }
+    function adicionarDividaPlano() {
+      _dividasPlano.push({ id: "d_" + Date.now(), nome: "Nova dívida", saldo: 2000, juros: 2.0, minima: 150, dia: 15 });
+      salvarDividasPlano();
+      renderDividasPlano();
+      calcularQuitacaoDividas();
+    }
+    function removerDividaPlano(id) {
+      _dividasPlano = _dividasPlano.filter(d => d.id !== id);
+      salvarDividasPlano();
+      renderDividasPlano();
+      calcularQuitacaoDividas();
+    }
+    function atualizarDividaPlano(id, campo, val) {
+      const d = _dividasPlano.find(x => x.id === id);
+      if (!d) return;
+      d[campo] = campo === "nome" ? val : Math.max(0, parseFloat(String(val).replace(",", ".")) || 0);
+      salvarDividasPlano();
+      calcularQuitacaoDividas();
+    }
+    function renderDividasPlano() {
+      const box = document.getElementById("dvLista");
+      if (!box) return;
+      box.innerHTML = _dividasPlano.map(d => `
+        <div class="debt-row">
+          <div><label>Dívida</label><input type="text" value="${escapeAttr(d.nome)}" oninput="atualizarDividaPlano('${d.id}','nome',this.value)" /></div>
+          <div><label>Saldo (R$)</label><input type="number" step="50" value="${d.saldo}" oninput="atualizarDividaPlano('${d.id}','saldo',this.value)" /></div>
+          <div><label>Juros (% a.m.)</label><input type="number" step="0.1" value="${d.juros}" oninput="atualizarDividaPlano('${d.id}','juros',this.value)" /></div>
+          <div><label>Parcela mín. (R$)</label><input type="number" step="10" value="${d.minima}" oninput="atualizarDividaPlano('${d.id}','minima',this.value)" /></div>
+          <div><label>Dia venc.</label><input type="number" min="1" max="31" value="${d.dia || 10}" oninput="atualizarDividaPlano('${d.id}','dia',this.value)" /></div>
+          <button type="button" class="btn-mini" onclick="removerDividaPlano('${d.id}')">✕</button>
+        </div>
+      `).join("");
+    }
+
+    function simularQuitacaoDividas(debts, extraMensal, estrategia) {
+      const lista = debts.filter(d => d.saldo > 0).map(d => ({ ...d, saldo: Number(d.saldo) || 0, juros: Math.max(0, Number(d.juros) || 0) / 100, minima: Math.max(0, Number(d.minima) || 0) }));
+      if (!lista.length) return { meses: 0, jurosTotais: 0, curva: [0], ordem: [] };
+      const ordem = [...lista].sort((a, b) => estrategia === "snowball" ? a.saldo - b.saldo : b.juros - a.juros).map(d => d.nome);
+      let meses = 0, jurosTotais = 0;
+      const curva = [lista.reduce((s, d) => s + d.saldo, 0)];
+      const maxMeses = 480;
+      while (meses < maxMeses && lista.some(d => d.saldo > 0.01)) {
+        meses++;
+        for (const d of lista) {
+          if (d.saldo <= 0.01) continue;
+          const j = d.saldo * d.juros;
+          d.saldo += j;
+          jurosTotais += j;
+        }
+        let extraRestante = Math.max(0, extraMensal);
+        for (const d of lista) {
+          if (d.saldo <= 0.01) continue;
+          const pg = Math.min(d.saldo, d.minima);
+          d.saldo -= pg;
+        }
+        const fila = [...lista].filter(d => d.saldo > 0.01).sort((a, b) => estrategia === "snowball" ? a.saldo - b.saldo : b.juros - a.juros);
+        for (const alvo of fila) {
+          if (extraRestante <= 0) break;
+          const pgExtra = Math.min(alvo.saldo, extraRestante);
+          alvo.saldo -= pgExtra;
+          extraRestante -= pgExtra;
+        }
+        if (meses % 3 === 0 || lista.every(d => d.saldo <= 0.01)) {
+          curva.push(lista.reduce((s, d) => s + Math.max(0, d.saldo), 0));
+        }
+      }
+      return { meses, jurosTotais, curva, ordem };
+    }
+
+    function calcularQuitacaoDividas() {
+      const extra = Math.max(0, parseFloat(document.getElementById("dvExtraMensal")?.value) || 0);
+      const destaque = document.getElementById("dvEstrategiaDestaque")?.value || "avalanche";
+      const av = simularQuitacaoDividas(_dividasPlano, extra, "avalanche");
+      const sn = simularQuitacaoDividas(_dividasPlano, extra, "snowball");
+      const fmtB = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      document.getElementById("dvKpiAvalanche").textContent = `${av.meses}m · ${fmtB(av.jurosTotais)}`;
+      document.getElementById("dvKpiSnowball").textContent = `${sn.meses}m · ${fmtB(sn.jurosTotais)}`;
+      const economia = sn.jurosTotais - av.jurosTotais;
+      document.getElementById("dvKpiEconomia").textContent = (economia >= 0 ? "+" : "") + fmtB(economia);
+      const ativa = destaque === "snowball" ? sn : av;
+      document.getElementById("dvKpiOrdem").textContent = ativa.ordem.join(" → ") || "—";
+
+      const svg = document.getElementById("dvGrafico");
+      if (!svg) return;
+      const maxV = Math.max(...av.curva, ...sn.curva, 100) * 1.08;
+      const n = Math.max(av.curva.length, sn.curva.length, 2);
+      const x = (i, arr) => 58 + (arr.length > 1 ? (i / (arr.length - 1)) * (780 - 58) : 0);
+      const y = (v) => 185 - (v / maxV) * (185 - 16);
+      const path = (arr) => arr.map((v, i) => `${i === 0 ? "M" : "L"} ${x(i, arr).toFixed(1)} ${y(v).toFixed(1)}`).join(" ");
+      svg.innerHTML = `
+        <line x1="58" y1="185" x2="780" y2="185" stroke="var(--border)" />
+        <path d="${path(av.curva)}" fill="none" stroke="#0f172a" stroke-width="2.6" />
+        <path d="${path(sn.curva)}" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="5 4" />
+      `;
+      void n;
+    }
+
+    function calcularPossoComprar() {
+      const precoVista = Math.max(0, parseFloat(document.getElementById("pcPrecoVista")?.value) || 0);
+      const descPct = Math.max(0, Math.min(80, parseFloat(document.getElementById("pcDescontoVista")?.value) || 0)) / 100;
+      const parcelas = Math.max(1, parseInt(document.getElementById("pcParcelas")?.value, 10) || 1);
+      const jurosM = Math.max(0, parseFloat(document.getElementById("pcJurosMensal")?.value) || 0) / 100;
+      const retAa = Math.max(0, parseFloat(document.getElementById("pcRetornoAnual")?.value) || 0);
+
+      const valorVista = precoVista * (1 - descPct);
+      const parcMensal = jurosM > 0
+        ? (precoVista * jurosM) / (1 - Math.pow(1 + jurosM, -parcelas))
+        : precoVista / parcelas;
+      const totalParcelado = parcMensal * parcelas;
+
+      const renda = Math.max(0, parseFloat(document.getElementById("fRenda")?.value) || 0);
+      const fixos = Math.max(0, parseFloat(document.getElementById("fFixos")?.value) || 0);
+      const variaveis = Math.max(0, parseFloat(document.getElementById("fVariaveis")?.value) || 0);
+      const divParc = Math.max(0, parseFloat(document.getElementById("fDividasParc")?.value) || 0);
+      const sobraAtual = renda - (fixos + variaveis + divParc);
+      const novaSobra = sobraAtual - parcMensal;
+
+      const anos = Math.max(1, parseInt(document.getElementById("fHorizonte")?.value, 10) || 10);
+      const iM = Math.pow(1 + retAa / 100, 1 / 12) - 1;
+      const proj = (ap) => {
+        let s = 0;
+        for (let m = 1; m <= anos * 12; m++) s = s * (1 + iM) + ap;
+        return s;
+      };
+      const baseAporte = Math.max(0, sobraAtual * 0.7);
+      const impactoMeta = proj(Math.max(0, novaSobra * 0.7)) - proj(baseAporte);
+
+      const fmtB = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      document.getElementById("pcKpiVista").textContent = fmtB(valorVista);
+      document.getElementById("pcKpiParcelado").textContent = fmtB(totalParcelado);
+      document.getElementById("pcKpiSobra").textContent = fmtB(novaSobra);
+      document.getElementById("pcKpiImpactoMeta").textContent = (impactoMeta >= 0 ? "+" : "") + fmtB(impactoMeta);
+
+      const diff = totalParcelado - valorVista;
+      const veredito = document.getElementById("pcVeredito");
+      if (novaSobra < 0) {
+        veredito.textContent = "Atenção: estoura a sobra mensal";
+        veredito.style.color = "#b91c1c";
+      } else if (diff <= 0) {
+        veredito.textContent = "Parcelado vence (custo total menor)";
+        veredito.style.color = "#15803d";
+      } else {
+        veredito.textContent = `À vista economiza ${fmtB(diff)}`;
+        veredito.style.color = "#0f172a";
+      }
+      document.getElementById("pcDetalhe").textContent =
+        `Parcela estimada: ${fmtB(parcMensal)}/mês em ${parcelas}x. Compromete ${renda > 0 ? ((parcMensal / renda) * 100).toFixed(1) : "0.0"}% da renda líquida.`;
+    }
+
+    function construirDadosAnuais(ano) {
+      const rendaBase = Math.max(0, parseFloat(document.getElementById("fRenda")?.value) || 0);
+      const gastosBase = (Math.max(0, parseFloat(document.getElementById("fFixos")?.value) || 0))
+        + (Math.max(0, parseFloat(document.getElementById("fVariaveis")?.value) || 0))
+        + (Math.max(0, parseFloat(document.getElementById("fDividasParc")?.value) || 0));
+      const sobraBase = Math.max(0, rendaBase - gastosBase) * 0.7;
+
+      const rec = Array(12).fill(rendaBase);
+      const gas = Array(12).fill(gastosBase);
+      const inv = Array(12).fill(sobraBase);
+      const temLancamentoNoAno = planilhaLinhas.some(l => String(l.data || "").startsWith(ano + "-"));
+      if (temLancamentoNoAno) {
+        rec.fill(0); gas.fill(0); inv.fill(0);
+        planilhaLinhas.forEach(l => {
+          const d = String(l.data || "");
+          if (!d.startsWith(ano + "-")) return;
+          const mIdx = Math.min(11, Math.max(0, (parseInt(d.slice(5, 7), 10) || 1) - 1));
+          const v = Math.max(0, Number(l.valor) || 0);
+          if (l.tipo === "receita") rec[mIdx] += v;
+          else gas[mIdx] += v;
+        });
+        for (let m = 0; m < 12; m++) inv[m] = Math.max(0, rec[m] - gas[m]);
+      }
+      return { rec, gas, inv };
+    }
+
+    function renderVisaoAnual() {
+      const ano = document.getElementById("anualAno")?.value || "2026";
+      const { rec, gas, inv } = construirDadosAnuais(ano);
+      const totRec = rec.reduce((a, b) => a + b, 0);
+      const totGas = gas.reduce((a, b) => a + b, 0);
+      const totInv = inv.reduce((a, b) => a + b, 0);
+      const taxa = totRec > 0 ? (totInv / totRec) * 100 : 0;
+      const fmtB = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      document.getElementById("anKpiRec").textContent = fmtB(totRec);
+      document.getElementById("anKpiGastos").textContent = fmtB(totGas);
+      document.getElementById("anKpiInv").textContent = fmtB(totInv);
+      document.getElementById("anKpiTaxa").textContent = taxa.toFixed(1) + "%";
+
+      const meses = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+      const tbody = document.getElementById("anTabelaBody");
+      if (tbody) {
+        const linhaRow = (label, arr) => `<tr><td>${label}</td>${arr.map(v => `<td>${fmtB(v)}</td>`).join("")}</tr>`;
+        tbody.innerHTML = linhaRow("Receitas", rec) + linhaRow("Gastos", gas) + linhaRow("Invest./Sobra", inv);
+      }
+
+      const svg = document.getElementById("anGrafico");
+      if (!svg) return;
+      const maxV = Math.max(...rec, ...gas, ...inv, 100) * 1.12;
+      const baseY = 185;
+      svg.innerHTML = `<line x1="40" y1="${baseY}" x2="785" y2="${baseY}" stroke="var(--border)" />` + meses.map((m, i) => {
+        const gx = 54 + i * 60;
+        const hR = (rec[i] / maxV) * 145;
+        const hG = (gas[i] / maxV) * 145;
+        const hI = (inv[i] / maxV) * 145;
+        return `
+          <rect x="${gx}" y="${baseY - hR}" width="13" height="${hR}" rx="2" fill="#16a34a" />
+          <rect x="${gx + 15}" y="${baseY - hG}" width="13" height="${hG}" rx="2" fill="#dc2626" />
+          <rect x="${gx + 30}" y="${baseY - hI}" width="13" height="${hI}" rx="2" fill="#2563eb" />
+          <text x="${gx + 21}" y="205" text-anchor="middle" fill="var(--muted)" font-size="11">${m}</text>
+        `;
+      }).join("");
+    }
+
+    function exportarVisaoAnualCSV() {
+      const ano = document.getElementById("anualAno")?.value || "2026";
+      const { rec, gas, inv } = construirDadosAnuais(ano);
+      const meses = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+      const csv = ["mes,receitas,gastos,investimentos_sobra", ...meses.map((m, i) => `${ano}-${m},${rec[i].toFixed(2)},${gas[i].toFixed(2)},${inv[i].toFixed(2)}`)].join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `visao-anual-${ano}.csv`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    const _calcFinNovas = calcularFinancas;
+    calcularFinancas = function() {
+      _calcFinNovas();
+      if (typeof calcularPossoComprar === "function") calcularPossoComprar();
+      if (typeof calcularQuitacaoDividas === "function") calcularQuitacaoDividas();
+      if (typeof renderVisaoAnual === "function") renderVisaoAnual();
+    };
+
+    try {
+      if (localStorage.getItem(PRIVACY_KEY) === "1") togglePrivacidade(true);
+    } catch (e) {}
+    carregarDividasPlano();
+    renderDividasPlano();
+    calcularQuitacaoDividas();
+    calcularPossoComprar();
+    renderVisaoAnual();
 
   </script>
 </body>
