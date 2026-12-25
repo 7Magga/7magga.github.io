@@ -4,7 +4,21 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Simulador de Investimentos — Leigos &amp; Experiente</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <meta name="theme-color" content="#1e293b" />
   <style>
+    .x-linha { display:flex; flex-wrap:wrap; gap:8px; align-items:flex-end; margin-top:8px; }
+    .x-linha > div { flex:1 1 120px; }
+    .x-item { border-top:1px solid var(--border); padding:10px 0; font-size:0.86rem; }
+    .x-ruim { color:var(--danger); font-weight:600; }
+    .x-alerta { color:#b45309; font-weight:600; }
+    #onboarding { border:1px solid var(--border); border-radius:14px; background:var(--surface); color:var(--text); padding:20px; width:min(420px, 92vw); }
+    #onboarding::backdrop { background:rgba(0,0,0,0.55); }
+    #onboarding label { display:block; font-size:0.82rem; margin:10px 0 4px; }
+    #onboarding input { width:100%; padding:10px; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:var(--text); }
+    #labDetalhes > summary { cursor:pointer; margin-top:16px; font-weight:600; }
     :root {
       --bg: #f6f7f9;
       --surface: #ffffff;
@@ -465,9 +479,9 @@
       </div>
       <div class="controls">
         <div class="seg" role="group" aria-label="Modo do simulador">
+          <button id="tabFinancas" onclick="setModoApp('financas')">Minhas Finanças</button>
           <button id="tabLeigos" class="active" onclick="setModoApp('leigos')">Para leigos</button>
           <button id="tabExperiente" onclick="setModoApp('experiente')">Experiente</button>
-          <button id="tabFinancas" onclick="setModoApp('financas')">Minhas Finanças</button>
         </div>
         <div class="seg" role="group" aria-label="Tema da interface">
           <button id="hdrLight" class="active" onclick="setTemaGlobal('light')">Claro</button>
@@ -864,6 +878,7 @@
   </div>
 
 
+    <details id="labDetalhes"><summary>Ferramentas avançadas (Monte Carlo, estresse, comparação)</summary>
     <section class="lab-card" id="labOffline">
       <div class="lab-head">
         <div>
@@ -1036,12 +1051,17 @@
         </table>
       </div>
     </section>
+    </details>
 
 
     </section>
 
     <section id="viewFinancas" class="view">
       <div class="wrap">
+        <div class="card" id="cardAvisos">
+          <h2>Atenção agora</h2>
+          <div id="xAvisos" aria-live="polite"></div>
+        </div>
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
             <div>
@@ -1050,8 +1070,8 @@
             </div>
             <div class="btn-row" style="margin-top:0;">
               <button type="button" class="btn-fin" onclick="salvarFinancasLocal()">Salvar neste navegador</button>
-              <button type="button" class="btn-fin sec" onclick="exportarFinancasJSON()">Exportar JSON</button>
-              <button type="button" class="btn-fin sec" onclick="document.getElementById('fImportFile').click()">Importar JSON</button>
+              <button type="button" class="btn-fin sec" onclick="exportarFinancasJSON()">Exportar backup</button>
+              <button type="button" class="btn-fin sec" onclick="document.getElementById('fImportFile').click()">Restaurar backup</button>
               <button type="button" class="btn-fin sec" onclick="copiarLinkFinancas()">Copiar link</button>
               <button type="button" class="btn-fin sec" onclick="limparFinancasLocal()">Limpar salvo</button>
               <input id="fImportFile" type="file" accept="application/json,.json" style="display:none;" onchange="importarFinancasArquivo(event)" />
@@ -1109,6 +1129,13 @@
             </div>
           </div>
 
+          <div class="sheet-toolbar" style="margin-top:12px;">
+            <button type="button" class="btn-fin sec" id="btnMesAnterior" aria-label="Mês anterior">‹</button>
+            <input id="fMes" type="month" aria-label="Mês de competência" style="width:auto;" />
+            <button type="button" class="btn-fin sec" id="btnMesProximo" aria-label="Próximo mês">›</button>
+            <span class="helper" id="fMesInfo" style="margin:0;"></span>
+          </div>
+
           <div class="grid-4" style="margin:12px 0;">
             <div>
               <label for="fFiltroTipo">Filtrar por tipo</label>
@@ -1134,23 +1161,25 @@
             </div>
             <div style="display:flex; align-items:flex-end;">
               <label class="check" style="display:flex; align-items:center; gap:8px; margin:0; padding-bottom:8px; font-size:0.84rem; cursor:pointer;">
-                <input id="fSyncPlanilha" type="checkbox" checked />
-                <span>Sincronizar com Raio-X</span>
+                <input id="fSyncPlanilha" type="checkbox" style="width:auto;" checked />
+                <span>Sincronizar mês atual com Raio-X</span>
               </label>
             </div>
           </div>
 
           <div class="sheet-wrap">
-            <table class="sheet-table" style="min-width:960px;">
+            <table class="sheet-table" style="min-width:1290px;">
               <thead>
                 <tr>
                   <th style="width:125px;">Data</th>
                   <th style="width:125px;">Tipo</th>
                   <th style="width:145px;">Segmento</th>
-                  <th>Descrição</th>
+                  <th style="min-width:190px;">Descrição</th>
                   <th style="width:120px;">Parcelas</th>
                   <th style="width:130px;">Valor/mês (R$)</th>
-                  <th style="width:120px;">Total comp.</th>
+                  <th style="width:120px;">Falta pagar</th>
+                  <th style="width:70px;">Repete?</th>
+                  <th style="width:140px;">Vencimento</th>
                   <th style="width:115px;">Paga?</th>
                   <th style="width:48px;"></th>
                 </tr>
@@ -1163,7 +1192,7 @@
             <div class="kpi"><span>Receitas (mês)</span><strong id="pTotReceita">R$ 0,00</strong></div>
             <div class="kpi"><span>Despesas (mês)</span><strong id="pTotDespesa">R$ 0,00</strong></div>
             <div class="kpi"><span>Pago / Em aberto</span><strong id="pTotPagoAberto">R$ 0,00</strong></div>
-            <div class="kpi"><span>Comprometido parcelas</span><strong id="pTotParcelado">R$ 0,00</strong></div>
+            <div class="kpi"><span>Falta pagar em parcelas</span><strong id="pTotParcelado">R$ 0,00</strong></div>
           </div>
 
           <div class="grid-2" style="margin-top:10px; align-items:center;">
@@ -1193,17 +1222,27 @@
               </div>
               <svg id="fGraficoFluxo" viewBox="0 0 800 220" preserveAspectRatio="none"></svg>
             </div>
-            <div class="chart-box">
-              <div class="legend" style="display:flex; gap:14px; flex-wrap:wrap; font-size:0.8rem; color:var(--muted); margin-bottom:8px;">
-                <span>Sem otimizar (5% sobra)</span><span>Plano atual</span><span>Plano +10% renda/corte</span>
-              </div>
-              <svg id="fGraficoPatrimonio" viewBox="0 0 800 220" preserveAspectRatio="none"></svg>
-            </div>
           </div>
         </div>
 
         <div class="card">
           <h2>3. Como o investimento pode acelerar sua renda e patrimônio</h2>
+
+          <div class="chart-box" style="margin-bottom:14px;">
+            <label for="fPctInvest" id="fPctLabel">Quanto da sobra quero investir neste mês</label>
+            <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+              <input id="fPctRange" type="range" min="0" max="100" step="1" aria-label="Percentual da sobra a investir" style="flex:1 1 180px; padding:0;" oninput="definirPct(this.value)" />
+              <input id="fPctInvest" type="number" min="0" max="100" step="1" style="width:90px;" oninput="definirPct(this.value)" />
+              <span>%</span>
+              <button type="button" class="btn-fin sec" onclick="definirPct(null)">Usar sugestão</button>
+            </div>
+            <p class="helper" id="fPctResumo" style="margin:8px 0 12px;" aria-live="polite"></p>
+            <label for="fInvestido">Quanto já investi neste mês (R$)</label>
+            <input id="fInvestido" type="number" min="0" step="50" placeholder="0" style="max-width:220px;" oninput="definirInvestido(this.value)" />
+            <div class="cat-track" style="margin-top:10px;"><div class="cat-fill" id="fMetaBarra" style="width:0;"></div></div>
+            <p class="helper" id="fMetaTexto" style="margin:6px 0 0;"></p>
+          </div>
+
           <div class="grid-3">
             <div>
               <label for="fHorizonte">Horizonte de plano (anos)</label>
@@ -1218,22 +1257,117 @@
               <input id="fYieldRenda" type="number" value="8" min="1" max="20" step="0.5" oninput="calcularFinancas()" />
             </div>
           </div>
-          <ul class="plan-list" id="fPlanoAcao"></ul>
+          <div class="x-linha" style="align-items:center;">
+            <label style="display:flex; gap:8px; align-items:center; margin:0;"><input id="fValorHoje" type="checkbox" style="width:auto;" onchange="calcularFinancas()" /> Mostrar em poder de compra de hoje</label>
+            <label for="fInflacaoPlano" style="margin:0;">Inflação (% a.a.)</label>
+            <input id="fInflacaoPlano" type="number" min="0" max="50" step="0.1" value="4.5" style="width:90px;" oninput="calcularFinancas()" />
+          </div>
           <div class="kpis" style="margin-top: 12px;">
             <div class="kpi"><span>Patrimônio projetado</span><strong id="fKpiPatrimonio">R$ 0,00</strong></div>
             <div class="kpi"><span>Renda passiva estimada/mês</span><strong id="fKpiRendaMes">R$ 0,00</strong></div>
             <div class="kpi"><span>% da renda coberta</span><strong id="fKpiCobertura">0%</strong></div>
             <div class="kpi"><span>Meses p/ quitar dívidas</span><strong id="fKpiMesesDiv">—</strong></div>
           </div>
+          <ul class="plan-list" id="fPlanoAcao"></ul>
+
+          <div class="grid-2" style="margin-top:12px;">
+            <div class="chart-box">
+              <strong>Sua reserva de emergência</strong>
+              <div class="cat-track" style="margin-top:10px;"><div class="cat-fill" id="fReservaBarra" style="width:0;"></div></div>
+              <p class="helper" id="fReservaTexto" style="margin:8px 0 0;"></p>
+            </div>
+            <div class="chart-box">
+              <strong>Começar agora ou daqui a 1 ano?</strong>
+              <p class="helper" id="fEsperaTexto" style="margin:8px 0 0;"></p>
+            </div>
+          </div>
+
+          <div class="chart-box" style="margin-top:12px;">
+            <strong>Investir ou só guardar</strong>
+            <div class="helper" style="margin:4px 0 8px;"><span style="color:#16a34a;">■</span> Investindo &nbsp; <span style="color:#d97706;">■</span> Só guardando, sem render</div>
+            <svg id="fGraficoInvestir" viewBox="0 0 360 220" style="height:auto; max-height:340px;" role="img" aria-label="Patrimônio investindo comparado a só guardar"></svg>
+            <p class="helper" id="fInvestirTexto" style="margin:6px 0 0;"></p>
+          </div>
+
+          <div class="chart-box" style="margin-top:12px; overflow-x:auto;">
+            <strong>E se eu investir outro percentual?</strong>
+            <table style="width:100%; border-collapse:collapse; font-size:0.82rem; margin-top:8px; text-align:left;">
+              <thead><tr><th>% da sobra</th><th>Por mês</th><th>Patrimônio</th><th>Renda/mês</th></tr></thead>
+              <tbody id="fTabelaCenarios"></tbody>
+            </table>
+          </div>
+
+          <div class="chart-box" style="margin-top:12px;">
+            <strong>Seus últimos 6 meses</strong>
+            <div class="helper" style="margin:4px 0 0;">Meta de investimento e valor realmente investido.</div>
+            <div class="cat-bars" id="fHistorico"></div>
+          </div>
+          <p class="helper" style="margin:10px 0 0; font-size:0.78rem;">Simulação educacional, sem garantia de retorno. Parte da reserva atual e supõe aporte e taxa constantes, sem impostos nem taxas. A inflação só é descontada com a opção de poder de compra marcada.</p>
           <div class="btn-row">
             <button type="button" class="btn-fin" onclick="enviarParaLeigos()">Levar aporte para Para Leigos</button>
             <button type="button" class="btn-fin sec" onclick="enviarParaExperiente()">Levar aporte para Experiente</button>
           </div>
         </div>
+
+        <div class="card">
+          <h2>4. Orçamento por segmento</h2>
+          <p class="helper">Defina um limite mensal. O aviso aparece a partir de 80%. Vale o mês selecionado na planilha.</p>
+          <div id="xOrcamento"></div>
+        </div>
+
+        <div class="card">
+          <h2>5. Metas</h2>
+          <div id="xMetas"></div>
+          <div class="x-linha">
+            <div><label for="xMetaNome">Nome</label><input id="xMetaNome" type="text" placeholder="Ex.: viagem" /></div>
+            <div><label for="xMetaAlvo">Valor alvo (R$)</label><input id="xMetaAlvo" type="number" min="1" /></div>
+            <div><label for="xMetaAtual">Já tenho (R$)</label><input id="xMetaAtual" type="number" min="0" /></div>
+            <div><label for="xMetaPrazo">Prazo</label><input id="xMetaPrazo" type="month" /></div>
+            <button type="button" class="btn-fin" onclick="adicionarMeta()">Adicionar meta</button>
+          </div>
+          <p class="helper" id="xMetaErro" role="alert" style="margin:6px 0 0;"></p>
+        </div>
+
+        <div class="card">
+          <h2>6. Patrimônio líquido</h2>
+          <p class="helper">Reserva + bens e investimentos − saldo das dívidas. Não repita a reserva na lista.</p>
+          <div id="xBens"></div>
+          <div class="x-linha">
+            <div><label for="xBemNome">Bem ou investimento</label><input id="xBemNome" type="text" /></div>
+            <div><label for="xBemValor">Valor (R$)</label><input id="xBemValor" type="number" min="0" /></div>
+            <button type="button" class="btn-fin" onclick="adicionarBem()">Adicionar</button>
+          </div>
+          <div id="xPatrimonio" style="margin-top:12px;"></div>
+        </div>
+
+        <div class="card">
+          <h2>7. Fechamento do mês</h2>
+          <div id="xFechamento"></div>
+        </div>
       </div>
     </section>
 
   </div>
+
+  <dialog id="onboarding" aria-labelledby="obTitulo">
+    <form onsubmit="concluirOnboarding(event)">
+      <h2 id="obTitulo" style="margin:0;">Vamos começar</h2>
+      <label for="obRenda">Renda líquida por mês (R$)</label>
+      <input id="obRenda" type="number" min="1" required />
+      <label for="obGastos">Gastos por mês (R$)</label>
+      <input id="obGastos" type="number" min="0" required />
+      <label for="obReserva">Quanto já tem guardado (R$)</label>
+      <input id="obReserva" type="number" min="0" />
+      <label for="obObjetivo">Um objetivo (opcional)</label>
+      <input id="obObjetivo" type="text" placeholder="Ex.: viagem" />
+      <label for="obValor">Valor do objetivo (R$)</label>
+      <input id="obValor" type="number" min="0" />
+      <div class="lab-actions">
+        <button type="submit" class="lab-btn primary">Começar</button>
+        <button type="button" class="lab-btn" onclick="document.getElementById('onboarding').close()">Ver com dados de exemplo</button>
+      </div>
+    </form>
+  </dialog>
 
   <script>
     function setModoApp(modoApp) {
@@ -2134,7 +2268,7 @@
   
 
     let temaBoot = "light";
-    let modoBoot = "leigos";
+    let modoBoot = "financas";
     try {
       const t = localStorage.getItem("simulador_tema");
       if (t === "light" || t === "dark") temaBoot = t;
@@ -2765,12 +2899,10 @@
         return arr;
       };
 
-      const baseIni = reserva + (priorizaDivida ? 0 : 0);
-      const curvaBase = proj(Math.max(0, sobra * 0.35), baseIni);
-      const curvaPlano = proj(aporteSug, baseIni);
-      const curvaOtim = proj(aporteSug * 1.2 + renda * 0.05, baseIni);
+      const aporte = sobraPositiva(sobra) * pctDoMes(mesAtual(), pctSugerido(sobra, saldoDiv, jurosDivM, gapReserva)) / 100;
+      const curvaPlano = proj(aporte, reserva);
 
-      const patrimonioFinal = curvaPlano[curvaPlano.length - 1] || 0;
+      const patrimonioFinal = valorDeHoje(curvaPlano[curvaPlano.length - 1] || 0, meses, inflacaoPlano());
       const rendaPassivaMes = (patrimonioFinal * (yieldAa / 100)) / 12;
       const cobertura = custoEssencial > 0 ? (rendaPassivaMes / custoEssencial) * 100 : 0;
 
@@ -2788,13 +2920,13 @@
       if (sobra <= 0) {
         acoes.push("Seu fluxo mensal está no limite ou negativo: priorize cortar gastos variáveis/fixos antes de alavancar aportes.");
       } else if (priorizaDivida) {
-        acoes.push(`Dívida cara detectada (${(jurosDivM * 100).toFixed(1)}% a.m.): combine amortização acelerada com aporte inicial de ${fmtB(aporteSug)}/mês.`);
+        acoes.push(`Dívida cara detectada (${(jurosDivM * 100).toFixed(1)}% a.m.): combine amortização acelerada com aporte inicial de ${fmtB(aporte)}/mês.`);
       } else if (gapReserva > 0) {
         acoes.push(`Complete sua reserva de emergência (faltam ${fmtB(gapReserva)}) em liquidez diária antes de concentrar em renda variável.`);
       } else {
-        acoes.push(`Reserva saudável! Direcione ${fmtB(aporteSug)}/mês para uma carteira mista (FIIs/dividendos para renda + ativos/CDBs para crescimento).`);
+        acoes.push(`Reserva saudável! Direcione ${fmtB(aporte)}/mês para uma carteira mista (FIIs/dividendos para renda + ativos/CDBs para crescimento).`);
       }
-      acoes.push(`Com ${fmtB(aporteSug)}/mês por ${anos} anos a ${retornoAa}% a.a., o patrimônio estimado chega a ${fmtB(patrimonioFinal)}, gerando ~${fmtB(rendaPassivaMes)}/mês em renda passiva.`);
+      acoes.push(`Com ${fmtB(aporte)}/mês por ${anos} anos a ${retornoAa}% a.a., o patrimônio estimado chega a ${fmtB(patrimonioFinal)}, gerando ~${fmtB(rendaPassivaMes)}/mês em renda passiva.`);
       document.getElementById("fPlanoAcao").innerHTML = acoes.map(a => `<li>${a}</li>`).join("");
 
       const cs = getComputedStyle(document.documentElement);
@@ -2820,20 +2952,7 @@
         }).join("");
       }
 
-      const svgPat = document.getElementById("fGraficoPatrimonio");
-      if (svgPat) {
-        const maxP = Math.max(...curvaOtim, ...curvaPlano, ...curvaBase, 100) * 1.08;
-        const n = Math.max(curvaPlano.length, 2);
-        const x = (i) => 56 + (i / (n - 1)) * (784 - 56);
-        const y = (v) => 185 - (v / maxP) * (185 - 18);
-        const path = (arr) => arr.map((v, i) => `${i === 0 ? "M" : "L"} ${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ");
-        svgPat.innerHTML = `
-          <line x1="56" y1="185" x2="784" y2="185" stroke="${cGrid}" />
-          <path d="${path(curvaOtim)}" fill="none" stroke="#16a34a" stroke-width="2.2" stroke-dasharray="5 3" />
-          <path d="${path(curvaPlano)}" fill="none" stroke="${cMain}" stroke-width="2.6" />
-          <path d="${path(curvaBase)}" fill="none" stroke="#2563eb" stroke-width="2" stroke-dasharray="3 3" />
-        `;
-      }
+      renderPlanejamento();
     }
 
     function enviarParaLeigos() {
@@ -2898,19 +3017,63 @@
     }
 
     function limparFinancasLocal() {
+      if (!confirm("Apagar as finanças e TODOS os lançamentos salvos neste navegador? Exporte um backup antes se quiser guardá-los.")) return;
       try { localStorage.removeItem(FINANCAS_STORAGE_KEY); } catch (e) {}
+      planilhaLinhas = [];
+      planoMensal = {};
+      salvarPlano();
+      extras = normalizarExtras({});
+      salvarExtras();
+      ultimoMesGerado = mesAtual();
+      salvarPlanilhaLocal();
+      renderPlanilhaGastos();
       const st = document.getElementById("fStorageStatus");
-      if (st) st.textContent = "Dados locais removidos deste navegador.";
+      if (st) st.textContent = "Finanças e lançamentos removidos deste navegador.";
     }
 
     function exportarFinancasJSON() {
-      const payload = { versao: 1, exportadoEm: new Date().toISOString(), financas: coletarEstadoApp().financas };
+      const estado = coletarEstadoApp();
+      const payload = {
+        versao: 2,
+        exportadoEm: new Date().toISOString(),
+        financas: estado.financas,
+        leigos: estado.leigos,
+        experiente: estado.experiente,
+        planilha: planilhaLinhas,
+        planoMensal,
+        extras,
+        ultimoMesGerado
+      };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8;" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = "minhas-financas.json";
+      a.download = `backup-financas-${hojeISO()}.json`;
       a.click();
+      extras.ultimoBackup = hojeISO();
+      salvarExtras();
+      renderExtras();
       URL.revokeObjectURL(a.href);
+    }
+
+    function restaurarBackup(dados) {
+      const f = dados.financas || dados;
+      if (!f || typeof f !== "object" || (f.renda === undefined && !Array.isArray(dados.planilha))) throw new Error("formato");
+      if (Array.isArray(dados.planilha)) {
+        planilhaLinhas = dados.planilha.map((x, i) => normalizarLinha(x, i));
+        ultimoMesGerado = /^\d{4}-\d{2}$/.test(dados.ultimoMesGerado) ? dados.ultimoMesGerado : null;
+        materializarRecorrencias();
+        salvarPlanilhaLocal();
+      }
+      if (dados.extras) { extras = normalizarExtras(dados.extras); salvarExtras(); }
+      if (dados.planoMensal) { planoMensal = normalizarPlano(dados.planoMensal); salvarPlano(); }
+      aplicarEstadoFinancas(f);
+      calcularFinancas();
+      // depois das finanças, para o vínculo não sobrescrever os valores restaurados
+      if (dados.leigos || dados.experiente) {
+        document.getElementById("ioJson").value = JSON.stringify({ leigos: dados.leigos, experiente: dados.experiente });
+        importarJSONTexto();
+      }
+      renderPlanilhaGastos();
     }
 
     function importarFinancasArquivo(ev) {
@@ -2918,15 +3081,14 @@
       if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
+        const st = document.getElementById("fStorageStatus");
         try {
-          const parsed = JSON.parse(String(reader.result || "{}"));
-          const f = parsed.financas || parsed;
-          aplicarEstadoFinancas(f);
-          calcularFinancas();
-          salvarFinancasLocal(false);
+          const dados = JSON.parse(String(reader.result || "{}"));
+          if (!confirm("Restaurar o backup substitui os dados atuais deste navegador. Continuar?")) return;
+          restaurarBackup(dados);
+          if (st) st.textContent = "Backup restaurado.";
         } catch (e) {
-          const st = document.getElementById("fStorageStatus");
-          if (st) st.textContent = "Arquivo JSON inválido.";
+          if (st) st.textContent = "Arquivo de backup inválido.";
         }
       };
       reader.readAsText(file, "utf-8");
@@ -2969,9 +3131,9 @@
       const reservaIdeal = (fixos + variaveis) * 6;
       const gapReserva = Math.max(0, reservaIdeal - reserva);
       const priorizaDivida = saldoDiv > 0 && jurosDivM > 0.015;
-      const aporteSug = Math.round(Math.max(0, sobra * (priorizaDivida ? 0.5 : (gapReserva > 0 ? 0.7 : 1.0))));
 
-      return { reserva: Math.round(reserva), aporteSug, horizonte, retornoAa };
+      const planejado = Math.round(sobraPositiva(sobra) * pctDoMes(mesAtual(), pctSugerido(sobra, saldoDiv, jurosDivM, gapReserva)) / 100);
+      return { reserva: Math.round(reserva), aporteSug: planejado, horizonte, retornoAa };
     }
 
     function salvarPreferenciaVinculo() {
@@ -3057,8 +3219,389 @@
     const _simularOrig = simular;
     simular = function() { _simularOrig(); if (typeof atualizarLaboratorioOffline === "function") atualizarLaboratorioOffline(); };
 
+    // ---- Planejamento: percentual e valor investido por mês
+    const PLANO_STORAGE_KEY = "simulador_financas_plano_mensal";
+    let planoMensal = {};
+    const sobraPositiva = (v) => Math.max(0, v);
+    const pctSugerido = (sobra, saldoDiv, jurosM, gapReserva) => saldoDiv > 0 && jurosM > 0.015 ? 50 : gapReserva > 0 ? 70 : 100;
+
+    function normalizarPlano(dados) {
+      const limpo = {};
+      Object.entries(dados && typeof dados === "object" ? dados : {}).forEach(([mes, v]) => {
+        if (!/^\d{4}-\d{2}$/.test(mes) || !v) return;
+        const item = {};
+        if (Number.isFinite(v.pct)) item.pct = Math.min(100, Math.max(0, v.pct));
+        if (Number.isFinite(v.feito)) item.feito = Math.max(0, v.feito);
+        if (Number.isFinite(v.meta)) item.meta = Math.max(0, v.meta);
+        limpo[mes] = item;
+      });
+      return limpo;
+    }
+    function carregarPlano() {
+      try { planoMensal = normalizarPlano(JSON.parse(localStorage.getItem(PLANO_STORAGE_KEY))); } catch (e) {}
+    }
+    function salvarPlano() {
+      try { localStorage.setItem(PLANO_STORAGE_KEY, JSON.stringify(planoMensal)); } catch (e) {}
+    }
+    // mês sem escolha própria herda a do mês anterior mais recente
+    function pctDoMes(mes, sugerido) {
+      const anteriores = Object.keys(planoMensal).filter(m => m <= mes && planoMensal[m].pct !== undefined).sort();
+      return anteriores.length ? planoMensal[anteriores[anteriores.length - 1]].pct : sugerido;
+    }
+    function definirPct(valor) {
+      const mes = mesSelecionado || mesAtual();
+      const item = planoMensal[mes] || (planoMensal[mes] = {});
+      if (valor === null) {
+        // volta à sugestão a partir deste mês
+        item.pct = dadosDoMes(mes).sugerido;
+      } else {
+        if (valor === "") return;
+        item.pct = Math.min(100, Math.max(0, Number(valor) || 0));
+      }
+      salvarPlano();
+      calcularFinancas();
+    }
+    function definirInvestido(valor) {
+      const mes = mesSelecionado || mesAtual();
+      const item = planoMensal[mes] || (planoMensal[mes] = {});
+      item.feito = Math.max(0, Number(valor) || 0);
+      salvarPlano();
+      renderPlanejamento();
+    }
+
+    // mês atual usa o Raio-X; os demais usam os lançamentos daquele mês
+    function dadosDoMes(mes) {
+      const n = (id) => Math.max(0, parseFloat(document.getElementById(id).value) || 0);
+      let renda = n("fRenda"), fixos = n("fFixos"), variaveis = n("fVariaveis"), dividas = n("fDividasParc");
+      if (mes !== mesAtual()) {
+        const soma = (tipo) => linhasDoMes(mes).filter(l => l.tipo === tipo).reduce((s, l) => s + l.valor, 0);
+        renda = soma("receita"); fixos = soma("fixo"); variaveis = soma("variavel"); dividas = soma("divida");
+      }
+      const sobra = renda - fixos - variaveis - dividas;
+      const reserva = n("fReserva"), ideal = (fixos + variaveis) * 6;
+      const sugerido = pctSugerido(sobra, n("fSaldoDivida"), n("fJurosDivida") / 100, Math.max(0, ideal - reserva));
+      const pct = pctDoMes(mes, sugerido);
+      return { renda, sobra, reserva, ideal, sugerido, pct, aporte: sobraPositiva(sobra) * pct / 100 };
+    }
+
+    function renderPlanejamento() {
+      const el = (id) => document.getElementById(id);
+      const brl = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      const curto = (v) => v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : v >= 1e3 ? `${Math.round(v / 1e3)}k` : `${Math.round(v)}`;
+      const nomeMes = (m) => new Date(m + "-15T12:00:00").toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+      const mes = mesSelecionado || mesAtual();
+      const atual = mesAtual();
+      const d = dadosDoMes(mes);
+      const item = planoMensal[mes] || {};
+
+      el("fPctLabel").textContent = `Quanto da sobra quero investir em ${nomeMes(mes)}`;
+      ["fPctRange", "fPctInvest", "fInvestido"].forEach(id => {
+        const campo = el(id);
+        if (document.activeElement !== campo) campo.value = id === "fInvestido" ? (item.feito ?? "") : d.pct;
+      });
+      el("fInvestido").disabled = mes > atual;
+      el("fPctResumo").textContent = d.sobra <= 0
+        ? "Neste mês não há sobra. O primeiro passo é ajustar os gastos até sobrar algum valor."
+        : `${d.pct}% de ${brl(d.sobra)} = ${brl(d.aporte)} por mês${d.renda > 0 ? ` (${(d.aporte / d.renda * 100).toFixed(1)}% da renda)` : ""}. Ficam ${brl(d.sobra - d.aporte)} livres. Sugestão: ${d.sugerido}%.`;
+
+      // guarda a meta do mês atual para o histórico
+      if (mes === atual && d.aporte !== item.meta) {
+        planoMensal[mes] = { ...item, meta: d.aporte };
+        salvarPlano();
+      }
+      const feito = item.feito || 0;
+      el("fMetaBarra").style.width = (d.aporte > 0 ? Math.min(100, feito / d.aporte * 100) : 0) + "%";
+      el("fMetaTexto").textContent = mes > atual ? "Mês futuro: defina a meta agora e registre o investimento quando chegar."
+        : d.aporte <= 0 ? "Sem meta para este mês."
+        : feito >= d.aporte ? `Meta do mês cumprida: ${brl(feito)} investidos.`
+        : `${brl(feito)} de ${brl(d.aporte)}. Faltam ${brl(d.aporte - feito)}.`;
+
+      // projeções partem do mês atual
+      const base = dadosDoMes(atual);
+      const anos = Math.max(1, Math.min(40, parseInt(el("fHorizonte").value, 10) || 10));
+      const meses = anos * 12;
+      const taxa = Math.max(0, parseFloat(el("fRetornoAlvo").value) || 0);
+      const renda = Math.max(0.5, parseFloat(el("fYieldRenda").value) || 8);
+      const i = Math.pow(1 + taxa / 100, 1 / 12) - 1;
+      const futuro = (aporte, n) => {
+        let v = base.reserva;
+        for (let m = 0; m < n; m++) v = v * (1 + i) + aporte;
+        return v;
+      };
+
+      const meses6 = base.ideal > 0 ? base.reserva / (base.ideal / 6) : 0;
+      el("fReservaBarra").style.width = (base.ideal > 0 ? Math.min(100, base.reserva / base.ideal * 100) : 0) + "%";
+      el("fReservaTexto").textContent = base.ideal <= 0 ? "Informe seus gastos para calcular a reserva ideal."
+        : `Cobre ${meses6.toFixed(1)} meses de gastos (meta: 6 meses, ${brl(base.ideal)}). ` + (base.reserva >= base.ideal ? "Meta atingida."
+          : base.aporte > 0 ? `Direcionando o aporte para ela, você completa em ${Math.ceil((base.ideal - base.reserva) / base.aporte)} meses.`
+          : "Defina um aporte para saber quando completa.");
+
+      const inf = inflacaoPlano();
+      const agora = valorDeHoje(futuro(base.aporte, meses), meses, inf);
+      const depois = valorDeHoje(futuro(base.aporte, meses - 12), meses, inf);
+      el("fEsperaTexto").textContent = base.aporte <= 0 ? "Defina um percentual acima de 0% para comparar."
+        : `Começando agora, em ${anos} anos: ${brl(agora)}. Adiando 1 ano e mantendo a mesma data final: ${brl(depois)}. Diferença de ${brl(agora - depois)}.`;
+
+      const pontos = Array.from({ length: anos + 1 }, (_, a) => ({ inv: valorDeHoje(futuro(base.aporte, a * 12), a * 12, inf), guard: valorDeHoje(base.reserva + base.aporte * a * 12, a * 12, inf) }));
+      const max = Math.max(1, ...pontos.map(p => p.inv)) * 1.08;
+      const x = (a) => 42 + a / anos * 306;
+      const y = (v) => 195 - v / max * 180;
+      const linha = (k) => pontos.map((p, a) => `${a ? "L" : "M"}${x(a).toFixed(1)} ${y(p[k]).toFixed(1)}`).join(" ");
+      let svg = "";
+      for (let g = 0; g <= 4; g++) {
+        const v = max / 4 * g;
+        svg += `<line x1="42" x2="348" y1="${y(v)}" y2="${y(v)}" stroke="var(--border)"/><text x="38" y="${y(v) + 3}" text-anchor="end" font-size="9" fill="var(--muted)">${curto(v)}</text>`;
+      }
+      [0, Math.round(anos / 2), anos].filter((a, k, l) => l.indexOf(a) === k).forEach(a => {
+        svg += `<text x="${x(a)}" y="212" text-anchor="${a === anos ? "end" : "middle"}" font-size="9" fill="var(--muted)">${a === 0 ? "Hoje" : a + (a === 1 ? " ano" : " anos")}</text>`;
+      });
+      svg += `<path d="${linha("inv")}" fill="none" stroke="#16a34a" stroke-width="2.5"/><path d="${linha("guard")}" fill="none" stroke="#d97706" stroke-width="2" stroke-dasharray="5 4"/>`;
+      el("fGraficoInvestir").innerHTML = svg;
+      const fim = pontos[anos];
+      el("fInvestirTexto").textContent = `Em ${anos} anos: ${brl(fim.inv)} investindo contra ${brl(fim.guard)} guardando. O rendimento responde por ${brl(fim.inv - fim.guard)}.`;
+
+      const opcoes = [...new Set([10, 30, 50, 70, 100, base.pct])].sort((a, b) => a - b);
+      el("fTabelaCenarios").innerHTML = opcoes.map(p => {
+        const ap = sobraPositiva(base.sobra) * p / 100;
+        const pat = valorDeHoje(futuro(ap, meses), meses, inf);
+        return `<tr style="${p === base.pct ? "font-weight:700;" : ""}"><td>${p}%${p === base.pct ? " (seu)" : ""}</td><td>${brl(ap)}</td><td>${brl(pat)}</td><td>${brl(pat * renda / 100 / 12)}</td></tr>`;
+      }).join("");
+
+      el("fHistorico").innerHTML = [5, 4, 3, 2, 1, 0].map(k => {
+        const m = somarMes(atual, -k);
+        const h = planoMensal[m] || {};
+        const meta = h.meta || 0, ok = h.feito || 0;
+        const larg = meta > 0 ? Math.min(100, ok / meta * 100) : ok > 0 ? 100 : 0;
+        return `<div class="cat-row" style="grid-template-columns:64px 1fr auto;">
+          <span>${m.slice(5)}/${m.slice(0, 4)}</span>
+          <div class="cat-track"><div class="cat-fill" style="width:${larg}%; background:#16a34a;"></div></div>
+          <span>${planoMensal[m] ? `${brl(ok)} de ${brl(meta)}` : "sem registro"}</span>
+        </div>`;
+      }).join("");
+      renderExtras();
+    }
+
+    // ---- Orçamento, metas, contas, patrimônio e fechamento
+    const EXTRAS_STORAGE_KEY = "simulador_financas_extras";
+    let extras = { orcamentos: {}, metas: [], bens: [], patrimonio: {}, primeiroUso: "", ultimoBackup: "" };
+
+    const valorDeHoje = (valor, meses, inflacaoAa) => valor / Math.pow(1 + inflacaoAa / 100, meses / 12);
+    function inflacaoPlano() {
+      if (!document.getElementById("fValorHoje").checked) return 0;
+      return Math.max(0, parseFloat(document.getElementById("fInflacaoPlano").value) || 0);
+    }
+    function statusOrcamento(gasto, limite) {
+      if (!(limite > 0)) return "sem";
+      if (gasto > limite) return "estourado";
+      return gasto >= limite * 0.8 ? "atencao" : "ok";
+    }
+    function aporteMeta(meta, mesBase) {
+      const falta = Math.max(0, meta.alvo - meta.atual);
+      const [a1, m1] = mesBase.split("-").map(Number);
+      const [a2, m2] = meta.prazo.split("-").map(Number);
+      const meses = Math.max(1, (a2 - a1) * 12 + (m2 - m1));
+      return { falta, meses, porMes: falta / meses, vencida: falta > 0 && meta.prazo < mesBase };
+    }
+    function situacaoConta(l, hoje) {
+      if (l.pago || !l.vencimento || l.tipo === "receita") return "";
+      if (l.vencimento < hoje) return "atrasada";
+      const dias = (Date.parse(l.vencimento) - Date.parse(hoje)) / 86400000;
+      return dias <= 7 ? "proxima" : "";
+    }
+    function proximoVencimento(l, mes) {
+      if (!l.vencimento) return "";
+      const indice = (m) => Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7)) - 1;
+      const alvo = indice(mes) + indice(l.vencimento) - indice(l.data);
+      const ano = Math.floor(alvo / 12), m = alvo % 12 + 1;
+      const dia = Math.min(Number(l.vencimento.slice(8, 10)), new Date(ano, m, 0).getDate());
+      return `${ano}-${String(m).padStart(2, "0")}-${String(dia).padStart(2, "0")}`;
+    }
+
+    function normalizarExtras(d) {
+      d = d && typeof d === "object" ? d : {};
+      const num = (v) => Number.isFinite(Number(v)) ? Math.max(0, Number(v)) : 0;
+      const id = (v, i) => /^[\w-]+$/.test(v) ? String(v) : "x" + Date.now() + "_" + i;
+      const data = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : "";
+      return {
+        orcamentos: Object.fromEntries(SEGMENTOS.filter(k => num(d.orcamentos?.[k]) > 0).map(k => [k, num(d.orcamentos[k])])),
+        metas: (Array.isArray(d.metas) ? d.metas : []).filter(m => m && /^\d{4}-\d{2}$/.test(m.prazo))
+          .map((m, i) => ({ id: id(m.id, i), nome: String(m.nome || "Meta"), alvo: num(m.alvo), atual: num(m.atual), prazo: m.prazo })),
+        bens: (Array.isArray(d.bens) ? d.bens : []).map((b, i) => ({ id: id(b?.id, i), nome: String(b?.nome || "Item"), valor: num(b?.valor) })),
+        patrimonio: Object.fromEntries(Object.entries(d.patrimonio || {}).filter(([m, v]) => /^\d{4}-\d{2}$/.test(m) && Number.isFinite(v))),
+        primeiroUso: data(d.primeiroUso),
+        ultimoBackup: data(d.ultimoBackup)
+      };
+    }
+    function carregarExtras() {
+      try { extras = normalizarExtras(JSON.parse(localStorage.getItem(EXTRAS_STORAGE_KEY))); } catch (e) {}
+      if (!extras.primeiroUso) extras.primeiroUso = hojeISO();
+      salvarExtras();
+    }
+    function salvarExtras() {
+      try { localStorage.setItem(EXTRAS_STORAGE_KEY, JSON.stringify(extras)); } catch (e) {}
+    }
+
+    // redesenha sem perder o foco de quem está navegando pelos campos
+    function preencher(id, html) {
+      const el = document.getElementById(id);
+      const foco = el.contains(document.activeElement) ? document.activeElement.id : "";
+      el.innerHTML = html;
+      if (foco) document.getElementById(foco)?.focus();
+    }
+    const reais = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    const barra = (pct, cor) => `<div class="cat-track" style="margin:6px 0;"><div class="cat-fill" style="width:${Math.max(0, Math.min(100, pct))}%; background:${cor};"></div></div>`;
+
+    function resumoMes(mes) {
+      const linhas = linhasDoMes(mes);
+      const soma = (f) => linhas.filter(f).reduce((s, l) => s + l.valor, 0);
+      const segmentos = {};
+      linhas.filter(l => l.tipo !== "receita").forEach(l => segmentos[l.categoria] = (segmentos[l.categoria] || 0) + l.valor);
+      return { qtd: linhas.length, receitas: soma(l => l.tipo === "receita"), despesas: soma(l => l.tipo !== "receita"), segmentos };
+    }
+
+    function marcarPaga(id) { atualizarLinhaPlanilha(id, "pago", true); }
+    function definirOrcamento(indice, valor) {
+      const seg = SEGMENTOS[indice], v = Math.max(0, Number(valor) || 0);
+      if (v) extras.orcamentos[seg] = v; else delete extras.orcamentos[seg];
+      salvarExtras();
+      setTimeout(renderExtras, 0);
+    }
+    function adicionarMeta() {
+      const v = (id) => document.getElementById(id).value.trim();
+      const erro = document.getElementById("xMetaErro");
+      if (!v("xMetaNome") || !(Number(v("xMetaAlvo")) > 0) || !/^\d{4}-\d{2}$/.test(v("xMetaPrazo"))) {
+        erro.textContent = "Informe nome, valor alvo e prazo.";
+        return;
+      }
+      erro.textContent = "";
+      extras.metas.push({ id: "g" + Date.now(), nome: v("xMetaNome"), alvo: Number(v("xMetaAlvo")), atual: Math.max(0, Number(v("xMetaAtual")) || 0), prazo: v("xMetaPrazo") });
+      ["xMetaNome", "xMetaAlvo", "xMetaAtual", "xMetaPrazo"].forEach(id => document.getElementById(id).value = "");
+      salvarExtras();
+      renderExtras();
+    }
+    function atualizarMeta(id, valor) {
+      const m = extras.metas.find(x => x.id === id);
+      if (!m) return;
+      m.atual = Math.max(0, Number(valor) || 0);
+      salvarExtras();
+      setTimeout(renderExtras, 0);
+    }
+    function adicionarBem() {
+      const nome = document.getElementById("xBemNome"), valor = document.getElementById("xBemValor");
+      if (!nome.value.trim() || !(Number(valor.value) > 0)) return;
+      extras.bens.push({ id: "b" + Date.now(), nome: nome.value.trim(), valor: Number(valor.value) });
+      nome.value = ""; valor.value = "";
+      salvarExtras();
+      renderExtras();
+    }
+    function removerExtra(lista, id) {
+      if (!confirm("Remover este item?")) return;
+      extras[lista] = extras[lista].filter(x => x.id !== id);
+      salvarExtras();
+      renderExtras();
+    }
+
+    function renderExtras() {
+      const hoje = hojeISO(), atual = mesAtual(), mes = mesSelecionado || atual;
+      const sel = resumoMes(mes), ant = resumoMes(somarMes(mes, -1));
+      const nomeMes = (m) => `${m.slice(5)}/${m.slice(0, 4)}`;
+
+      const contas = planilhaLinhas.filter(l => situacaoConta(l, hoje)).sort((a, b) => a.vencimento.localeCompare(b.vencimento));
+      const semBackup = (Date.parse(hoje) - Date.parse(extras.ultimoBackup || extras.primeiroUso || hoje)) / 86400000;
+      let avisos = contas.map(l => {
+        const atrasada = situacaoConta(l, hoje) === "atrasada";
+        return `<div class="x-item"><span class="${atrasada ? "x-ruim" : "x-alerta"}">${atrasada ? "Atrasada" : "Vence em breve"}</span> ·
+          ${escapeAttr(l.descricao || l.categoria)} · ${reais(l.valor)} · ${l.vencimento.split("-").reverse().join("/")}
+          <button type="button" class="btn-fin sec" onclick="marcarPaga('${l.id}')">Marcar paga</button></div>`;
+      }).join("");
+      if (semBackup >= 30) avisos += `<div class="x-item"><span class="x-alerta">Faça um backup:</span> seus dados existem só neste navegador.
+        <button type="button" class="btn-fin sec" onclick="exportarFinancasJSON()">Exportar agora</button></div>`;
+      preencher("xAvisos", avisos || `<p class="helper" style="margin:0;">Nenhuma conta atrasada ou vencendo nos próximos 7 dias.</p>`);
+
+      const anos = Math.max(1, parseInt(document.getElementById("fHorizonte").value, 10) || 10);
+      const taxa = Math.max(0, parseFloat(document.getElementById("fRetornoAlvo").value) || 0);
+      const i = Math.pow(1 + taxa / 100, 1 / 12) - 1;
+      const acumulado = (ap) => i ? ap * (Math.pow(1 + i, anos * 12) - 1) / i : ap * anos * 12;
+      preencher("xOrcamento", SEGMENTOS.map((seg, k) => {
+        if (seg === "Salário" || seg === "Renda extra") return "";
+        const gasto = sel.segmentos[seg] || 0, limite = extras.orcamentos[seg] || 0;
+        const st = statusOrcamento(gasto, limite);
+        const texto = st === "estourado" ? `<span class="x-ruim">Passou ${reais(gasto - limite)}.</span> Repetido todo mês e investido, viraria ${reais(valorDeHoje(acumulado(gasto - limite), anos * 12, inflacaoPlano()))} em ${anos} anos.`
+          : st === "atencao" ? `<span class="x-alerta">${Math.round(gasto / limite * 100)}% do limite.</span>`
+          : st === "ok" ? `Restam ${reais(limite - gasto)}.` : "Sem limite definido.";
+        return `<div class="x-item"><div class="x-linha" style="margin:0; align-items:center;">
+          <div><strong>${seg}</strong><br />Gasto: ${reais(gasto)}</div>
+          <div><input id="xOrc${k}" type="number" min="0" step="50" placeholder="Limite (R$)" aria-label="Limite de ${seg}" value="${limite || ""}" onchange="definirOrcamento(${k}, this.value)" /></div></div>
+          ${limite ? barra(gasto / limite * 100, st === "estourado" ? "#dc2626" : st === "atencao" ? "#d97706" : "#16a34a") : ""}
+          <div>${texto}</div></div>`;
+      }).join(""));
+
+      let necessario = 0;
+      const metas = extras.metas.map(m => {
+        const r = aporteMeta(m, atual);
+        necessario += r.porMes;
+        return `<div class="x-item"><strong>${escapeAttr(m.nome)}</strong> · ${reais(m.atual)} de ${reais(m.alvo)} até ${nomeMes(m.prazo)}
+          ${barra(m.alvo ? m.atual / m.alvo * 100 : 0, "#16a34a")}
+          <div>${r.falta === 0 ? "Meta alcançada." : r.vencida ? `<span class="x-ruim">Prazo vencido.</span> Faltam ${reais(r.falta)}.` : `Guarde ${reais(r.porMes)} por mês (${r.meses} ${r.meses === 1 ? "mês" : "meses"}).`}</div>
+          <div class="x-linha" style="align-items:center;"><div><input id="xMeta_${m.id}" type="number" min="0" aria-label="Valor já guardado" value="${m.atual}" onchange="atualizarMeta('${m.id}', this.value)" /></div>
+          <button type="button" class="btn-mini" onclick="removerExtra('metas','${m.id}')">Remover</button></div></div>`;
+      }).join("");
+      const plano = dadosDoMes(atual).aporte;
+      preencher("xMetas", metas ? metas + `<p class="helper">As metas pedem ${reais(necessario)} por mês; seu plano é investir ${reais(plano)}.${necessario > plano ? " Ajuste o percentual, o prazo ou o valor." : ""}</p>` : `<p class="helper">Nenhuma meta ainda. Comece pela reserva de emergência.</p>`);
+
+      const n = (id) => Math.max(0, parseFloat(document.getElementById(id).value) || 0);
+      const liquido = n("fReserva") + extras.bens.reduce((s, b) => s + b.valor, 0) - n("fSaldoDivida");
+      if (extras.patrimonio[atual] !== liquido) { extras.patrimonio[atual] = liquido; salvarExtras(); }
+      preencher("xBens", extras.bens.map(b => `<div class="x-item">${escapeAttr(b.nome)} · ${reais(b.valor)}
+        <button type="button" class="btn-mini" onclick="removerExtra('bens','${b.id}')">Remover</button></div>`).join(""));
+      const historico = Object.keys(extras.patrimonio).sort().slice(-12);
+      const maior = Math.max(1, ...historico.map(m => Math.abs(extras.patrimonio[m])));
+      preencher("xPatrimonio", `<div class="kpi"><span>Patrimônio líquido atual</span><br /><strong>${reais(liquido)}</strong></div>` +
+        historico.map(m => `<div class="x-item">${nomeMes(m)} · ${reais(extras.patrimonio[m])}${barra(Math.abs(extras.patrimonio[m]) / maior * 100, extras.patrimonio[m] < 0 ? "#dc2626" : "#16a34a")}</div>`).join(""));
+
+      if (!sel.qtd) { preencher("xFechamento", `<p class="helper">Sem lançamentos em ${nomeMes(mes)}.</p>`); return; }
+      const sobra = sel.receitas - sel.despesas, reg = planoMensal[mes] || {};
+      const delta = (a, b) => ant.qtd ? ` (${a - b >= 0 ? "+" : "−"}${reais(Math.abs(a - b))})` : "";
+      const altas = Object.entries(sel.segmentos).map(([k, v]) => [k, v - (ant.segmentos[k] || 0)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
+      const estouros = Object.keys(extras.orcamentos).filter(k => statusOrcamento(sel.segmentos[k] || 0, extras.orcamentos[k]) === "estourado");
+      const atrasadas = contas.filter(l => situacaoConta(l, hoje) === "atrasada").length;
+      const acao = atrasadas ? `Regularizar ${atrasadas} conta(s) atrasada(s).`
+        : sobra < 0 ? `Cortar ${reais(-sobra)} em gastos para fechar no azul.`
+        : estouros.length ? `Rever os gastos de ${estouros[0]}, que passou do limite.`
+        : (reg.meta || 0) > (reg.feito || 0) ? `Investir os ${reais(reg.meta - (reg.feito || 0))} que faltam na meta do mês.`
+        : "Manter o ritmo e revisar suas metas.";
+      preencher("xFechamento", `<p class="helper">${nomeMes(mes)}${mes > atual ? " (previsão)" : ""}, comparado ao mês anterior.</p>
+        <div class="x-item">Receitas: ${reais(sel.receitas)}${delta(sel.receitas, ant.receitas)}</div>
+        <div class="x-item">Despesas: ${reais(sel.despesas)}${delta(sel.despesas, ant.despesas)}</div>
+        <div class="x-item">Sobra: <span class="${sobra < 0 ? "x-ruim" : ""}">${reais(sobra)}</span></div>
+        <div class="x-item">Investido: ${reais(reg.feito || 0)}${reg.meta ? ` de ${reais(reg.meta)}` : ""}</div>
+        <div class="x-item">Maior alta: ${ant.qtd && altas.length ? `${altas[0][0]} (+${reais(altas[0][1])})` : "nenhuma a comparar"}</div>
+        <div class="x-item">Acima do orçamento: ${estouros.join(", ") || "nenhum segmento"}</div>
+        <div class="x-item"><strong>Próxima ação:</strong> ${acao}</div>`);
+    }
+
+    function concluirOnboarding(ev) {
+      ev.preventDefault();
+      const n = (id) => Math.max(0, Number(document.getElementById(id).value) || 0);
+      const mes = mesAtual();
+      planilhaLinhas = [
+        { id: "o1", data: `${mes}-05`, tipo: "receita", categoria: "Salário", descricao: "Renda", valor: n("obRenda"), pago: true },
+        { id: "o2", data: `${mes}-10`, tipo: "fixo", categoria: "Outros", descricao: "Gastos do mês", valor: n("obGastos") }
+      ].map((x, i) => normalizarLinha(x, i));
+      ultimoMesGerado = mes;
+      const objetivo = document.getElementById("obObjetivo").value.trim();
+      if (objetivo && n("obValor")) extras.metas.push({ id: "g" + Date.now(), nome: objetivo, alvo: n("obValor"), atual: 0, prazo: somarMes(mes, 12) });
+      aplicarEstadoFinancas({ renda: n("obRenda"), fixos: n("obGastos"), variaveis: 0, divParc: 0, reserva: n("obReserva"), saldoDiv: 0, jurosDiv: 0 });
+      salvarExtras();
+      salvarPlanilhaLocal();
+      calcularFinancas();
+      renderPlanilhaGastos();
+      document.getElementById("onboarding").close();
+      setModoApp("financas");
+    }
+
     const PLANILHA_STORAGE_KEY = "simulador_financas_planilha_v2";
-    const CORES_SEGMENTO = ["#0f172a", "#2563eb", "#0d9488", "#d97706", "#dc2626", "#7c3aed", "#475569", "#db2777"];
+    const CORES_SEGMENTO = ["#6366f1", "#2563eb", "#0d9488", "#d97706", "#dc2626", "#7c3aed", "#475569", "#db2777"];
 
     let planilhaLinhas = [
       { id: "p1", data: "2026-12-05", tipo: "receita", categoria: "Salário", descricao: "Salário líquido", parcelasAtual: 1, parcelasTotal: 1, valor: 8000, pago: true },
@@ -3070,6 +3613,14 @@
     ];
     let _aplicandoPlanilha = false;
 
+    const SEGMENTOS = ["Salário", "Renda extra", "Moradia", "Contas", "Alimentação", "Transporte", "Saúde", "Educação", "Lazer", "Dívidas", "Outros"];
+    function padronizarSegmento(valor) {
+      const chave = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+      return SEGMENTOS.find(seg => chave(seg) === chave(valor)) || "Outros";
+    }
+
+    const idValido = (v) => typeof v === "string" && v !== "undefined" && /^[\w-]+$/.test(v);
+
     function normalizarLinha(l, idx = 0) {
       const total = Math.max(1, parseInt(l.parcelasTotal, 10) || 1);
       const atual = Math.min(total, Math.max(1, parseInt(l.parcelasAtual, 10) || 1));
@@ -3077,40 +3628,130 @@
       const tipoRaw = String(l.tipo || "variavel").toLowerCase();
       const tipo = ["receita", "fixo", "variavel", "divida"].includes(tipoRaw) ? tipoRaw : "variavel";
       return {
-        id: /^[\w-]+$/.test(l.id) ? l.id : ("p_" + Date.now() + "_" + idx),
-        data: l.data || new Date().toISOString().slice(0, 10),
+        id: idValido(l.id) ? l.id : ("p_" + Date.now() + "_" + idx),
+        data: /^\d{4}-\d{2}-\d{2}$/.test(l.data) ? l.data : hojeISO(),
         tipo,
-        categoria: (l.categoria || "Outros").trim() || "Outros",
+        categoria: padronizarSegmento(l.categoria),
         descricao: l.descricao || "",
         parcelasAtual: atual,
         parcelasTotal: total,
         valor: Math.max(0, Number(l.valor) || 0),
-        pago: pagoBool
+        pago: pagoBool,
+        vencimento: tipo !== "receita" && /^\d{4}-\d{2}-\d{2}$/.test(l.vencimento) ? l.vencimento : "",
+        serie: idValido(l.serie) ? l.serie : (idValido(l.id) ? l.id : "s_" + Date.now() + "_" + idx),
+        // dados antigos: receitas e gastos fixos à vista passam a repetir
+        recorrente: total === 1 && (typeof l.recorrente === "boolean" ? l.recorrente : (tipo === "receita" || tipo === "fixo")),
+        dia: Number(l.dia) || Number(String(l.data || "").slice(8, 10)) || new Date().getDate()
       };
     }
 
+    const GERADO_STORAGE_KEY = "simulador_financas_ultimo_mes_gerado";
+    let ultimoMesGerado = null;
+    let mesSelecionado = null;
+
+    function hojeISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+    const mesAtual = () => hojeISO().slice(0, 7);
+    const mesDe = (l) => l.data.slice(0, 7);
+    function somarMes(mes, n) {
+      const [a, m] = mes.split("-").map(Number);
+      const d = new Date(a, m - 1 + n, 1);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    }
+
+    // Lançamentos que o mês "mes" herda dos itens do mês anterior
+    function proximosLancamentos(itens, mes) {
+      const [a, m] = mes.split("-").map(Number);
+      const diasNoMes = new Date(a, m, 0).getDate();
+      const existentes = new Set(planilhaLinhas.filter(l => mesDe(l) === mes).map(l => l.serie));
+      return itens
+        .filter(l => (l.recorrente || l.parcelasAtual < l.parcelasTotal) && !existentes.has(l.serie))
+        .map(l => ({
+          ...l,
+          id: `${l.serie}_${mes}`,
+          data: `${mes}-${String(Math.min(l.dia, diasNoMes)).padStart(2, "0")}`,
+          parcelasAtual: l.parcelasTotal > 1 ? l.parcelasAtual + 1 : 1,
+          vencimento: proximoVencimento(l, mes),
+          pago: false
+        }));
+    }
+
+    // Grava os meses até o atual; cada mês é gerado uma única vez (excluir não recria)
+    function materializarRecorrencias() {
+      const atual = mesAtual();
+      if (!ultimoMesGerado) {
+        const meses = planilhaLinhas.map(mesDe).filter(m => m <= atual).sort();
+        ultimoMesGerado = meses.length ? meses[meses.length - 1] : atual;
+      }
+      let criados = 0;
+      while (ultimoMesGerado < atual) {
+        const mes = somarMes(ultimoMesGerado, 1);
+        const novos = proximosLancamentos(planilhaLinhas.filter(l => mesDe(l) === ultimoMesGerado), mes);
+        planilhaLinhas.push(...novos);
+        criados += novos.length;
+        ultimoMesGerado = mes;
+      }
+      return criados;
+    }
+
+    // Meses futuros são apenas previsão (não são gravados)
+    function linhasDoMes(mes) {
+      const reais = planilhaLinhas.filter(l => mesDe(l) === mes);
+      const atual = mesAtual();
+      if (mes <= atual) return reais;
+      let itens = planilhaLinhas.filter(l => mesDe(l) === atual);
+      let previstos = [];
+      for (let m = somarMes(atual, 1); m <= mes; m = somarMes(m, 1)) {
+        previstos = proximosLancamentos(itens, m);
+        itens = planilhaLinhas.filter(l => mesDe(l) === m).concat(previstos);
+      }
+      return reais.concat(previstos.map(l => ({ ...l, previsto: true })));
+    }
+
+    function irParaMes(mes) {
+      if (!/^\d{4}-\d{2}$/.test(mes)) return;
+      const limite = somarMes(mesAtual(), 120);
+      mesSelecionado = mes > limite ? limite : mes;
+      renderPlanilhaGastos();
+    }
+
     function salvarPlanilhaLocal() {
-      try { localStorage.setItem(PLANILHA_STORAGE_KEY, JSON.stringify(planilhaLinhas)); } catch (e) {}
+      try {
+        localStorage.setItem(PLANILHA_STORAGE_KEY, JSON.stringify(planilhaLinhas));
+        if (ultimoMesGerado) localStorage.setItem(GERADO_STORAGE_KEY, ultimoMesGerado);
+      } catch (e) {
+        const st = document.getElementById("fPlanilhaStatus");
+        if (st) st.textContent = "Não foi possível salvar neste navegador. Exporte um backup.";
+      }
     }
 
     function carregarPlanilhaLocal() {
       try {
         const raw = localStorage.getItem(PLANILHA_STORAGE_KEY) || localStorage.getItem("simulador_financas_planilha_v1");
-        if (!raw) return;
-        const arr = JSON.parse(raw);
-        if (Array.isArray(arr) && arr.length) planilhaLinhas = arr.map((x, i) => normalizarLinha(x, i));
-      } catch (e) {}
+        const arr = raw ? JSON.parse(raw) : null;
+        ultimoMesGerado = localStorage.getItem(GERADO_STORAGE_KEY);
+        planilhaLinhas = (Array.isArray(arr) ? arr : planilhaLinhas).map((x, i) => normalizarLinha(x, i));
+      } catch (e) {
+        planilhaLinhas = planilhaLinhas.map((x, i) => normalizarLinha(x, i));
+      }
+      mesSelecionado = mesAtual();
     }
 
     function carregarModeloPlanilha() {
+      if (planilhaLinhas.length && !confirm("O modelo substitui todos os lançamentos, de todos os meses. Continuar?")) return;
+      const mes = mesAtual();
       planilhaLinhas = [
-        { id: "m1", data: "2026-12-05", tipo: "receita", categoria: "Salário", descricao: "Salário líquido", parcelasAtual: 1, parcelasTotal: 1, valor: 8000, pago: true },
-        { id: "m2", data: "2026-12-10", tipo: "fixo", categoria: "Moradia", descricao: "Aluguel + condomínio", parcelasAtual: 1, parcelasTotal: 1, valor: 2400, pago: true },
-        { id: "m3", data: "2026-12-12", tipo: "fixo", categoria: "Contas", descricao: "Energia, água, internet", parcelasAtual: 1, parcelasTotal: 1, valor: 800, pago: true },
-        { id: "m4", data: "2026-12-15", tipo: "variavel", categoria: "Alimentação", descricao: "Mercado do mês", parcelasAtual: 1, parcelasTotal: 1, valor: 1250, pago: true },
-        { id: "m5", data: "2026-12-18", tipo: "variavel", categoria: "Transporte", descricao: "Seguro / revisão", parcelasAtual: 2, parcelasTotal: 6, valor: 550, pago: false },
-        { id: "m6", data: "2026-12-20", tipo: "divida", categoria: "Dívidas", descricao: "Parcela financiamento", parcelasAtual: 5, parcelasTotal: 24, valor: 400, pago: false }
-      ];
+        { id: "m1", data: `${mes}-05`, tipo: "receita", categoria: "Salário", descricao: "Salário líquido", valor: 8000, pago: true },
+        { id: "m2", data: `${mes}-10`, tipo: "fixo", categoria: "Moradia", descricao: "Aluguel + condomínio", valor: 2400, pago: true },
+        { id: "m3", data: `${mes}-12`, tipo: "fixo", categoria: "Contas", descricao: "Energia, água, internet", valor: 800, pago: true },
+        { id: "m4", data: `${mes}-15`, tipo: "variavel", categoria: "Alimentação", descricao: "Mercado do mês", valor: 1250, pago: true },
+        { id: "m5", data: `${mes}-18`, tipo: "variavel", categoria: "Transporte", descricao: "Seguro / revisão", parcelasAtual: 2, parcelasTotal: 6, valor: 550, pago: false },
+        { id: "m6", data: `${mes}-20`, tipo: "divida", categoria: "Dívidas", descricao: "Parcela financiamento", parcelasAtual: 5, parcelasTotal: 24, valor: 400, pago: false }
+      ].map((x, i) => normalizarLinha(x, i));
+      ultimoMesGerado = mes;
+      mesSelecionado = mes;
       salvarPlanilhaLocal();
       renderPlanilhaGastos();
       sincronizarPlanilhaParaRaioX();
@@ -3120,23 +3761,19 @@
 
     function adicionarLinhaPlanilha() {
       const filtroEl = document.getElementById("fFiltroTipo");
-      const tipoInicial = (filtroEl && filtroEl.value !== "todos") ? filtroEl.value : "variavel";
-      const buscaEl = document.getElementById("fFiltroBusca");
-      if (buscaEl && buscaEl.value.trim()) buscaEl.value = "";
-      const filtroPag = document.getElementById("fFiltroPagamento");
-      if (filtroPag && filtroPag.value !== "todos") filtroPag.value = "todos";
+      const tipo = (filtroEl && filtroEl.value !== "todos") ? filtroEl.value : "variavel";
+      document.getElementById("fFiltroBusca").value = "";
+      document.getElementById("fFiltroPagamento").value = "todos";
 
-      planilhaLinhas.unshift({
+      planilhaLinhas.unshift(normalizarLinha({
         id: "p_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-        data: new Date().toISOString().slice(0, 10),
-        tipo: tipoInicial,
-        categoria: tipoInicial === "receita" ? "Salário" : "Outros",
-        descricao: "",
-        parcelasAtual: 1,
-        parcelasTotal: 1,
+        data: mesSelecionado === mesAtual() ? hojeISO() : `${mesSelecionado}-01`,
+        tipo,
+        categoria: tipo === "receita" ? "Salário" : "Outros",
         valor: 0,
-        pago: tipoInicial === "receita"
-      });
+        recorrente: false,
+        pago: tipo === "receita"
+      }));
       salvarPlanilhaLocal();
       renderPlanilhaGastos();
       sincronizarPlanilhaParaRaioX();
@@ -3159,15 +3796,26 @@
       } else if (campo === "parcelasTotal") {
         item.parcelasTotal = Math.max(1, parseInt(val, 10) || 1);
         if (item.parcelasAtual > item.parcelasTotal) item.parcelasAtual = item.parcelasTotal;
+        if (item.parcelasTotal > 1) item.recorrente = false;
       } else if (campo === "parcelasAtual") {
-        item.parcelasAtual = Math.min(Math.max(1, item.parcelasTotal || 1), Math.max(1, parseInt(val, 10) || 1));
+        item.parcelasAtual = Math.min(item.parcelasTotal, Math.max(1, parseInt(val, 10) || 1));
       } else if (campo === "pago") {
         item.pago = val === true || val === "true" || val === "pago";
+      } else if (campo === "recorrente") {
+        item.recorrente = val === true;
+      } else if (campo === "vencimento") {
+        item.vencimento = /^\d{4}-\d{2}-\d{2}$/.test(val) ? val : "";
+      } else if (campo === "data") {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(val)) return;
+        item.data = val;
+        item.dia = Number(val.slice(8, 10));
       } else {
         item[campo] = val;
       }
       salvarPlanilhaLocal();
-      renderResumoPlanilha();
+      // redesenha a tabela só em campos sem digitação contínua, para não perder o foco
+      if (["data", "pago", "recorrente", "tipo", "vencimento"].includes(campo)) renderPlanilhaGastos();
+      else renderResumoPlanilha();
       sincronizarPlanilhaParaRaioX();
     }
 
@@ -3176,7 +3824,10 @@
       const sync = document.getElementById("fSyncPlanilha")?.checked ?? true;
       if (!sync) return;
       let renda = 0, fixos = 0, variaveis = 0, divParc = 0;
-      planilhaLinhas.forEach(l => {
+      // o Raio-X reflete sempre o mês atual, mesmo navegando por outros meses
+      const doMes = linhasDoMes(mesAtual());
+      if (!doMes.length) return;
+      doMes.forEach(l => {
         const v = Math.max(0, Number(l.valor) || 0);
         if (l.tipo === "receita") renda += v;
         else if (l.tipo === "fixo") fixos += v;
@@ -3244,12 +3895,17 @@
       }).join("");
     }
 
+    function faltaPagar(l) {
+      return l.valor * (l.parcelasTotal - l.parcelasAtual + (l.pago ? 0 : 1));
+    }
+
     function renderResumoPlanilha() {
       const fmtB = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
       let totRec = 0, totDesp = 0, pagoDesp = 0, abertoDesp = 0, totParcelado = 0;
       const mapa = {};
 
-      planilhaLinhas.forEach(l => {
+      const doMes = linhasDoMes(mesSelecionado);
+      doMes.forEach(l => {
         const v = Math.max(0, Number(l.valor) || 0);
         const parcTot = Math.max(1, parseInt(l.parcelasTotal, 10) || 1);
         if (l.tipo === "receita") {
@@ -3258,7 +3914,7 @@
           totDesp += v;
           if (l.pago) pagoDesp += v;
           else abertoDesp += v;
-          totParcelado += v * parcTot;
+          if (parcTot > 1) totParcelado += faltaPagar(l);
           const cat = (l.categoria || "Outros").trim() || "Outros";
           mapa[cat] = (mapa[cat] || 0) + v;
         }
@@ -3269,6 +3925,17 @@
       setT("pTotDespesa", fmtB(totDesp));
       setT("pTotPagoAberto", `${fmtB(pagoDesp)} / ${fmtB(abertoDesp)}`);
       setT("pTotParcelado", fmtB(totParcelado));
+
+      const anterior = somarMes(mesSelecionado, -1);
+      const itensAnt = linhasDoMes(anterior).filter(l => l.tipo !== "receita");
+      let info = mesSelecionado > mesAtual() ? "Previsão (somente leitura; novos lançamentos podem ser adicionados)." : mesSelecionado === mesAtual() ? "Mês atual." : "Mês anterior ao atual.";
+      if (itensAnt.length) {
+        const dif = totDesp - itensAnt.reduce((s, l) => s + l.valor, 0);
+        info += ` Despesas ${dif > 0 ? "+" : dif < 0 ? "−" : ""}${fmtB(Math.abs(dif))} vs. mês anterior.`;
+      }
+      setT("fMesInfo", info);
+
+      renderPlanejamento();
 
       const entries = Object.entries(mapa).sort((a, b) => b[1] - a[1]);
       desenharPizzaSegmentos(entries, totDesp);
@@ -3298,7 +3965,9 @@
       const busca = (document.getElementById("fFiltroBusca")?.value || "").trim().toLowerCase();
       const fmtB = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
-      const filtradas = planilhaLinhas.filter(l => {
+      if (!mesSelecionado) return;
+      document.getElementById("fMes").value = mesSelecionado;
+      const filtradas = linhasDoMes(mesSelecionado).filter(l => {
         if (filtroTipo !== "todos" && l.tipo !== filtroTipo) return false;
         if (filtroPag === "paga" && !l.pago) return false;
         if (filtroPag === "pendente" && l.pago) return false;
@@ -3310,36 +3979,42 @@
       });
 
       tbody.innerHTML = filtradas.map(l => {
-        const totComp = (Number(l.valor) || 0) * Math.max(1, parseInt(l.parcelasTotal, 10) || 1);
+        const trava = l.previsto ? "disabled" : "";
         return `
-          <tr>
-            <td><input type="date" value="${escapeAttr(l.data || "")}" onchange="atualizarLinhaPlanilha('${l.id}','data',this.value)" /></td>
+          <tr ${l.previsto ? 'style="opacity:0.65;"' : ""}>
+            <td><input ${trava} type="date" value="${escapeAttr(l.data || "")}" onchange="atualizarLinhaPlanilha('${l.id}','data',this.value)" /></td>
             <td>
-              <select onchange="atualizarLinhaPlanilha('${l.id}','tipo',this.value)">
+              <select ${trava} onchange="atualizarLinhaPlanilha('${l.id}','tipo',this.value)">
                 <option value="receita" ${l.tipo === "receita" ? "selected" : ""}>Receita</option>
                 <option value="fixo" ${l.tipo === "fixo" ? "selected" : ""}>Fixo</option>
                 <option value="variavel" ${l.tipo === "variavel" ? "selected" : ""}>Variável</option>
                 <option value="divida" ${l.tipo === "divida" ? "selected" : ""}>Dívida</option>
               </select>
             </td>
-            <td><input type="text" value="${escapeAttr(l.categoria || "")}" placeholder="Segmento" oninput="atualizarLinhaPlanilha('${l.id}','categoria',this.value)" /></td>
-            <td><input type="text" value="${escapeAttr(l.descricao || "")}" placeholder="Descrição" oninput="atualizarLinhaPlanilha('${l.id}','descricao',this.value)" /></td>
+            <td>
+              <select ${trava} aria-label="Segmento" onchange="atualizarLinhaPlanilha('${l.id}','categoria',this.value)">
+                ${SEGMENTOS.map(seg => `<option value="${seg}" ${l.categoria === seg ? "selected" : ""}>${seg}</option>`).join("")}
+              </select>
+            </td>
+            <td><input ${trava} type="text" value="${escapeAttr(l.descricao || "")}" placeholder="Descrição" oninput="atualizarLinhaPlanilha('${l.id}','descricao',this.value)" /></td>
             <td>
               <div style="display:flex; align-items:center; gap:4px;">
-                <input type="number" min="1" max="120" value="${l.parcelasAtual || 1}" style="width:46px; padding:6px 4px;" title="Parcela atual" oninput="atualizarLinhaPlanilha('${l.id}','parcelasAtual',this.value)" />
+                <input ${trava} type="number" min="1" max="120" value="${l.parcelasAtual || 1}" style="width:46px; padding:6px 4px;" title="Parcela atual" oninput="atualizarLinhaPlanilha('${l.id}','parcelasAtual',this.value)" onchange="renderPlanilhaGastos()" />
                 <span style="color:var(--muted); font-size:0.78rem;">/</span>
-                <input type="number" min="1" max="120" value="${l.parcelasTotal || 1}" style="width:46px; padding:6px 4px;" title="Total de parcelas" oninput="atualizarLinhaPlanilha('${l.id}','parcelasTotal',this.value)" />
+                <input ${trava} type="number" min="1" max="120" value="${l.parcelasTotal || 1}" style="width:46px; padding:6px 4px;" title="Total de parcelas" oninput="atualizarLinhaPlanilha('${l.id}','parcelasTotal',this.value)" onchange="renderPlanilhaGastos()" />
               </div>
             </td>
-            <td><input type="number" min="0" step="10" value="${Number(l.valor) || 0}" oninput="atualizarLinhaPlanilha('${l.id}','valor',this.value)" /></td>
-            <td style="font-size:0.82rem; color:var(--muted);">${fmtB(totComp)}</td>
+            <td><input ${trava} type="number" min="0" step="10" value="${Number(l.valor) || 0}" oninput="atualizarLinhaPlanilha('${l.id}','valor',this.value)" /></td>
+            <td style="font-size:0.82rem; color:var(--muted);">${l.parcelasTotal > 1 ? fmtB(faltaPagar(l)) : "—"}</td>
+            <td style="text-align:center;"><input type="checkbox" style="width:auto;" aria-label="Repete todo mês" ${l.recorrente ? "checked" : ""} ${l.previsto || l.parcelasTotal > 1 ? "disabled" : ""} onchange="atualizarLinhaPlanilha('${l.id}','recorrente',this.checked)" /></td>
+            <td>${l.tipo === "receita" ? "—" : `<input ${trava} type="date" aria-label="Vencimento" value="${l.vencimento || ""}" onchange="atualizarLinhaPlanilha('${l.id}','vencimento',this.value)" />`}</td>
             <td>
-              <select onchange="atualizarLinhaPlanilha('${l.id}','pago',this.value)">
+              <select ${trava} onchange="atualizarLinhaPlanilha('${l.id}','pago',this.value)">
                 <option value="true" ${l.pago ? "selected" : ""}>Paga</option>
                 <option value="false" ${!l.pago ? "selected" : ""}>Não paga</option>
               </select>
             </td>
-            <td><button type="button" class="btn-mini" onclick="removerLinhaPlanilha('${l.id}')" title="Excluir">✕</button></td>
+            <td><button ${trava} type="button" class="btn-mini" onclick="removerLinhaPlanilha('${l.id}')" title="Excluir">✕</button></td>
           </tr>
         `;
       }).join("");
@@ -3348,9 +4023,9 @@
     }
 
     function exportarPlanilhaCSV() {
-      const header = "data,tipo,segmento,descricao,parcela_atual,parcelas_total,valor_mensal,paga";
+      const header = "data,tipo,segmento,descricao,parcela_atual,parcelas_total,valor_mensal,paga,repete,vencimento";
       const rows = planilhaLinhas.map(l =>
-        [l.data, l.tipo, l.categoria, l.descricao, l.parcelasAtual, l.parcelasTotal, l.valor, l.pago ? "sim" : "nao"]
+        [l.data, l.tipo, l.categoria, l.descricao, l.parcelasAtual, l.parcelasTotal, l.valor, l.pago ? "sim" : "nao", l.recorrente ? "sim" : "nao", l.vencimento]
           .map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")
       );
       const blob = new Blob([[header, ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
@@ -3401,11 +4076,15 @@
             parcelasAtual: cols[4] || 1,
             parcelasTotal: cols[5] || 1,
             valor: parseFloat(String(cols[6] || "0").replace(",", ".")) || 0,
-            pago: ["sim", "true", "pago", "paga", "1"].includes(pagoRaw)
+            pago: ["sim", "true", "pago", "paga", "1"].includes(pagoRaw),
+            recorrente: cols[8] ? cols[8].toLowerCase() === "sim" : undefined,
+            vencimento: cols[9]
           }, i));
         }
-        if (parsed.length) {
+        if (parsed.length && confirm("Importar o CSV substitui todos os lançamentos atuais. Continuar?")) {
           planilhaLinhas = parsed;
+          ultimoMesGerado = null;
+          materializarRecorrencias();
           salvarPlanilhaLocal();
           renderPlanilhaGastos();
           sincronizarPlanilhaParaRaioX();
@@ -3417,6 +4096,9 @@
 
     function bindPlanilhaEventos() {
       const on = (id, ev, fn) => { const el = document.getElementById(id); if (el) el.addEventListener(ev, fn); };
+      on("fMes", "change", (e) => irParaMes(e.target.value));
+      on("btnMesAnterior", "click", () => irParaMes(somarMes(mesSelecionado, -1)));
+      on("btnMesProximo", "click", () => irParaMes(somarMes(mesSelecionado, 1)));
       on("btnNovaLinhaPlanilha", "click", adicionarLinhaPlanilha);
       on("btnModeloPlanilha", "click", carregarModeloPlanilha);
       on("btnExportarCsvPlanilha", "click", exportarPlanilhaCSV);
@@ -3454,16 +4136,25 @@
       try { return decodeURIComponent(escape(atob(location.hash.slice(prefixo.length)))); }
       catch (e) { return null; }
     }
+    let primeiroAcesso = false;
+    try {
+      primeiroAcesso = !location.hash && ![FINANCAS_STORAGE_KEY, PLANILHA_STORAGE_KEY, "simulador_financas_planilha_v1"].some(k => localStorage.getItem(k));
+    } catch (e) {}
+    carregarExtras();
     carregarPlanilhaLocal();
     bindPlanilhaEventos();
     carregarPreferenciaVinculo();
     carregarFinancasLocal();
+    carregarPlano();
+    const gerados = materializarRecorrencias();
+    salvarPlanilhaLocal();
     try {
       const fin = lerHash("#fin=");
       if (fin) { const p = JSON.parse(fin); aplicarEstadoFinancas(p.financas || p); }
     } catch (e) {}
     renderPlanilhaGastos();
     calcularFinancas();
+    if (gerados) sincronizarPlanilhaParaRaioX();
     setModoApp(modoBoot);
     const estadoHash = lerHash("#state=");
     if (estadoHash) {
@@ -3471,6 +4162,10 @@
       importarJSONTexto();
     }
     atualizarLaboratorioOffline();
+    if (primeiroAcesso) document.getElementById("onboarding").showModal?.();
+    if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
 
   </script>
 </body>
