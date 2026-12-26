@@ -797,6 +797,10 @@ button{background-image:none!important;box-shadow:none!important}
           <button class="mode-btn" id="modeCotas" onclick="setModo('cotas')">Por Qtd. de Cotas</button>
         </div>
       </h2>
+      <div style="margin-bottom:10px"><label for="acoesTipo">Quanto do Aporte mensal vai para comprar ações e FIIs?</label>
+        <select id="acoesTipo" onchange="simular()"><option value="pct">Percentual (%)</option><option value="rs">Valor (R$)</option></select>
+        <input id="acoesValor" type="number" min="0" value="100" oninput="simular()" />
+        <p class="note" id="acoesInfo"></p></div>
       <p class="note" id="modoDesc" style="margin-top:0; margin-bottom:10px;"></p>
       <div class="section-sources">
         <span>Fontes (Ações/FIIs/ETFs):</span>
@@ -904,7 +908,7 @@ button{background-image:none!important;box-shadow:none!important}
   </div>
 
 
-    <details id="labDetalhes"><summary>Análise Avançada</summary>
+    <details id="labDetalhes" open><summary>Análise Avançada</summary>
     <section class="lab-card" id="labOffline">
       <div class="lab-head">
         <div>
@@ -924,6 +928,7 @@ button{background-image:none!important;box-shadow:none!important}
 
       <!-- Monte Carlo -->
       <div id="lab-mc" class="lab-panel active">
+        <p class="note" style="border-left:3px solid var(--accent);padding-left:10px">🎲 <b>Monte Carlo:</b> é como jogar um dado centenas de vezes. Em alguns futuros o dinheiro cresce muito, em outros pouco. Você vê o caso ruim, o do meio e o bom. A "seed" é o número que faz o dado repetir as mesmas jogadas.</p>
         <div class="lab-grid-4">
           <div>
             <label for="mcSeed">Seed (reprodutível)</label>
@@ -957,6 +962,7 @@ button{background-image:none!important;box-shadow:none!important}
 
       <!-- Stress & Saque / FIFO -->
       <div id="lab-stress" class="lab-panel">
+        <p class="note" style="border-left:3px solid var(--accent);padding-left:10px">⛈️ <b>Stress e saque (FIFO):</b> e se cair uma tempestade e os preços despencarem? Aqui você vê se seu cofrinho aguenta. FIFO quer dizer que a primeira moeda que entrou é a primeira que sai.</p>
         <div class="lab-grid-4">
           <div>
             <label for="stPreset">Cenário de estresse</label>
@@ -1010,6 +1016,7 @@ button{background-image:none!important;box-shadow:none!important}
 
       <!-- Meta Reversa & Rebalanceamento -->
       <div id="lab-meta" class="lab-panel">
+        <p class="note" style="border-left:3px solid var(--accent);padding-left:10px">🎯 <b>Meta reversa e rebalanceamento:</b> você diz o brinquedo que quer e quando, e a conta mostra quanto guardar por mês. Rebalancear é arrumar as caixas quando uma ficou cheia demais.</p>
         <div class="lab-grid-3">
           <div>
             <label for="metaAlvo">Valor alvo (R$)</label>
@@ -1038,6 +1045,7 @@ button{background-image:none!important;box-shadow:none!important}
 
       <!-- Atribuição & Alertas -->
       <div id="lab-attr" class="lab-panel">
+        <p class="note" style="border-left:3px solid var(--accent);padding-left:10px">🔍 <b>Atribuição e alertas:</b> mostra de onde veio cada pedaço do bolo (o que você guardou e o que rendeu) e avisa se algo parece estranho.</p>
         <div class="lab-kpis">
           <div class="lab-kpi"><span>Aportes (bolso)</span><strong id="atBolso">R$ 0,00</strong></div>
           <div class="lab-kpi"><span>Juros / Valorização</span><strong id="atJuros">R$ 0,00</strong></div>
@@ -1050,6 +1058,7 @@ button{background-image:none!important;box-shadow:none!important}
 
       <!-- Diff A/B, CSV, JSON & URL -->
       <div id="lab-io" class="lab-panel">
+        <p class="note" style="border-left:3px solid var(--accent);padding-left:10px">⚖️ <b>Comparar A/B e salvar:</b> são dois caminhos para a escola, e você vê qual chega melhor. Também dá para guardar sua lição (CSV, JSON ou link) e abrir depois.</p>
         <div class="lab-actions">
           <button type="button" class="lab-btn" onclick="salvarSnapshot('A')">Salvar Snapshot A</button>
           <button type="button" class="lab-btn" onclick="salvarSnapshot('B')">Salvar Snapshot B</button>
@@ -2040,6 +2049,14 @@ button{background-image:none!important;box-shadow:none!important}
       return getComputedStyle(document.documentElement).getPropertyValue(varName).trim() || fallback;
     }
 
+    function aporteAcoes(total) {
+      const tipo = document.getElementById("acoesTipo").value;
+      const v = Math.max(0, parseFloat(document.getElementById("acoesValor").value) || 0);
+      const usado = Math.min(total, tipo === "pct" ? total * v / 100 : v);
+      document.getElementById("acoesInfo").textContent = `Vão ${fmt(usado)} por mês para ações e FIIs, divididos entre os ativos da lista. Os outros ${fmt(total - usado)} ficam fora desta simulação.` + (tipo === "rs" && v > total ? " O valor foi limitado ao aporte mensal." : "");
+      return usado;
+    }
+
     function simular() {
       const inicialGeral = parseNum(document.getElementById("inicial").value, 0);
       const mensalGeral = parseNum(document.getElementById("mensal").value, 0);
@@ -2049,6 +2066,7 @@ button{background-image:none!important;box-shadow:none!important}
       const anosEquiv = meses / 12;
       const cdiRef = parseNum(document.getElementById("cdiRef").value, 0);
       const inflacao = parseNum(document.getElementById("inflacao").value, 0);
+      aporteAcoes(mensalGeral);
       const reinvestir = document.getElementById("reinvestir").checked;
       const recomprarAporteAtivos = document.getElementById("recomprarAporteAtivos").checked;
       const descontarIrCdb = document.getElementById("descontarIrCdb").checked;
@@ -2088,7 +2106,7 @@ button{background-image:none!important;box-shadow:none!important}
           divTotal: 0,
           gMensal: Math.pow(1 + a.valorizacao / 100, 1 / 12) - 1,
           dyMensal: Math.pow(1 + a.dy / 100, 1 / 12) - 1,
-          mensal: mensalGeral * fracoes[i],
+          mensal: aporteAcoes(mensalGeral) * fracoes[i],
           taxaLabel: `DY ${a.dy.toFixed(1)}% · Val ${a.valorizacao.toFixed(1)}%`
         };
       });
@@ -4321,6 +4339,27 @@ const h=document.querySelector('.app-header'),p=$('privBtn');
 if(p){h.appendChild(p);p.className='lab-btn'}
 const medir=()=>document.documentElement.style.setProperty('--hh',h.offsetHeight+12+'px');
 addEventListener('resize',medir);medir();
+})();
+</script>
+<script>
+(function(){
+const ids={receita:"fRenda",fixo:"fFixos",variavel:"fVariaveis",divida:"fDividasParc"};
+const nota=document.createElement("p");nota.className="note";
+document.getElementById("fRenda").closest(".card").querySelector("h2").after(nota);
+const original=renderPlanilhaGastos;
+function sincronizar(){
+  const linhas=linhasDoMes(mesAtual());let mudou=false;
+  for(const [tipo,id] of Object.entries(ids)){
+    const el=document.getElementById(id);el.readOnly=linhas.length>0;
+    if(!linhas.length)continue;
+    const v=String(Math.round(linhas.filter(l=>l.tipo===tipo).reduce((s,l)=>s+l.valor,0)*100)/100);
+    if(el.value!==v){el.value=v;mudou=true}
+  }
+  nota.textContent=linhas.length?"Renda, gastos e parcelas vêm da Planilha de lançamentos do mês atual. Para mudar, edite em Lançamentos.":"Sem lançamentos neste mês: preencha os campos à mão.";
+  if(mudou)calcularFinancas();
+}
+renderPlanilhaGastos=function(){original.apply(this,arguments);sincronizar()};
+sincronizar();
 })();
 </script>
 </body>
