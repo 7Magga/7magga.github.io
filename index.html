@@ -4596,8 +4596,10 @@ const b=document.createElement("button");b.type="button";b.className="lab-btn";b
 // abre na chegada; se a janela inicial estiver aberta, espera ela fechar
 addEventListener("load",()=>setTimeout(()=>{
   setModoApp("financas");aba("Visão Geral")();scrollTo(0,0);
-  const ob=$("onboarding");ob?.open?ob.addEventListener("close",()=>setTimeout(iniciar,100),{once:true}):iniciar();
-},500));
+  const ob=$("onboarding");
+  if(ob?.open){ob.close();dlg.addEventListener("close",()=>ob.showModal(),{once:true})}
+  iniciar();
+},100));
 })();
 </script>
 </body>
