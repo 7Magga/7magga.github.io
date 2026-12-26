@@ -1,6 +1,11 @@
 <!DOCTYPE html>
 <html lang="pt-BR" data-theme="light">
 <head>
+<script>
+(function(){const o=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){
+if(this===window.localStorage&&k!=="lgpd_escolha"&&this.getItem("lgpd_escolha")!=="sim")return;o.call(this,k,v)}})();
+</script>
+
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Simulador de Investimentos — Leigos &amp; Experiente</title>
@@ -469,7 +474,7 @@
     #viewFinancas .cat-fill { height:100%; background:var(--primary); border-radius:999px; }
 
   </style>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+
 <style>
 :root,:root[data-theme="light"]{--bg:#F7F6F2;--surface:#fff;--card:#fff;--border:#E4E2DC;--text:#141413;--muted:#5f5e58;--accent:#0F766E;--accent-strong:#0F766E;--accent-ink:#fff;--primary:#0F766E;--primary-ink:#fff;--line-total:#0F766E;--line-inv:#8a887f;--line-fundos:#57564f;--line-cdb:#b0aea5;--area-total:transparent;--chip-bg:transparent;--chip-border:#E4E2DC;--shadow:none}
 :root[data-theme="dark"]{--bg:#0F1115;--surface:#171A21;--card:#171A21;--border:#262A34;--text:#F2F4F8;--muted:#a3a9b6;--accent:#14B8A6;--accent-strong:#14B8A6;--accent-ink:#0F1115;--primary:#14B8A6;--primary-ink:#0F1115;--line-total:#14B8A6;--line-inv:#8b93a3;--chip-border:#262A34;--shadow:none}
@@ -535,7 +540,7 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline
       <div class="controls">
         <div class="seg" role="group" aria-label="Modo do simulador">
           <button id="tabFinancas" onclick="setModoApp('financas')">Minhas Finanças</button>
-          <button id="tabLeigos" class="active" onclick="setModoApp('leigos')">Para leigos</button>
+          <button id="tabLeigos" class="active" onclick="setModoApp('leigos')">Primeiros Passos</button>
           <button id="tabExperiente" onclick="setModoApp('experiente')">Experiente</button>
         </div>
         <div class="seg" role="group" aria-label="Tema da interface">
@@ -618,7 +623,7 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline
 
           <div class="grid-2" style="margin-top: 12px;">
             <div>
-              <label for="lInflacao">Inflação estimada (% a.a. — poder de compra)</label>
+              <label for="lInflacao">Quanto os preços sobem por ano (inflação, %)</label>
               <input id="lInflacao" type="number" value="4.5" min="0" max="50" step="0.1" oninput="calcularLeigos()" />
             </div>
             <div style="display: flex; align-items: flex-end;">
@@ -698,30 +703,30 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline
         </div>
 
         <div class="card" id="labLeigosSimples">
-          <h2>Simulador de cenários (simples)</h2>
+          <h2>E se as coisas mudarem?</h2>
           <p class="helper">Faixa estimada de oscilação, estresse rápido e salvar/exportar seu cenário.</p>
           <div class="grid-3">
             <div>
-              <label for="lVol">Oscilação estimada (% a.a.)</label>
+              <label for="lVol">Quanto o rendimento pode variar (% ao ano)</label>
               <input id="lVol" type="number" value="12" min="0" max="60" step="1" oninput="calcularLeigosSimplesLab()" />
             </div>
             <div>
-              <label for="lEstresse">Cenário de estresse</label>
+              <label for="lEstresse">E se vier um período ruim?</label>
               <select id="lEstresse" onchange="calcularLeigosSimplesLab()">
-                <option value="0" selected>Base (sem choque)</option>
-                <option value="-2">Moderado (-2% a.a.)</option>
-                <option value="-4">Forte (-4% a.a.)</option>
+                <option value="0" selected>Tudo como esperado</option>
+                <option value="-2">Um pouco pior (2% a menos ao ano)</option>
+                <option value="-4">Bem pior (4% a menos ao ano)</option>
               </select>
             </div>
             <div>
-              <label for="lMetaSimples">Meta alvo (R$)</label>
-              <input id="lMetaSimples" type="number" value="250000" min="0" step="10000" oninput="calcularLeigosSimplesLab()" />
+              <label hidden for="lMetaSimples">Meta alvo (R$)</label>
+              <input hidden id="lMetaSimples" type="number" value="250000" min="0" step="10000" oninput="calcularLeigosSimplesLab()" />
             </div>
           </div>
           <div class="kpis" style="margin-top:12px;">
-            <div class="kpi"><span>Cenário cauteloso</span><strong id="lSimP10">R$ 0,00</strong></div>
-            <div class="kpi"><span>Cenário estresse</span><strong id="lSimStress">R$ 0,00</strong></div>
-            <div class="kpi"><span>Aporte p/ meta</span><strong id="lSimMeta">R$ 0,00</strong></div>
+            <div class="kpi"><span>Se render menos</span><strong id="lSimP10">R$ 0,00</strong></div>
+            <div class="kpi"><span>No período ruim</span><strong id="lSimStress">R$ 0,00</strong></div>
+            <div class="kpi" hidden><span>Aporte p/ meta</span><strong id="lSimMeta">R$ 0,00</strong></div>
           </div>
           <div class="links" style="margin-top:6px;">
             <button type="button" class="mini-chip" onclick="copiarJSON(this)">Copiar JSON</button>
@@ -999,9 +1004,9 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline
         <p class="note" style="border-left:3px solid var(--accent);padding-left:10px"><b>Stress e saque (FIFO):</b> e se cair uma tempestade e os preços despencarem? Aqui você vê se seu cofrinho aguenta. FIFO quer dizer que a primeira moeda que entrou é a primeira que sai.</p>
         <div class="lab-grid-4">
           <div>
-            <label for="stPreset">Cenário de estresse</label>
+            <label for="stPreset">E se vier um período ruim?</label>
             <select id="stPreset" onchange="rodarStressESaque()">
-              <option value="base">Base (sem choque)</option>
+              <option value="base">Tudo como esperado</option>
               <option value="juros_inflacao">Choque de juros (-2% a.a. no prazo todo)</option>
               <option value="decada_perdida">Década perdida RV (-4% a.a. nos 5 primeiros anos)</option>
               <option value="compressao_dy">Compressão DY (-2,5% a.a. na carteira toda)</option>
@@ -1028,7 +1033,7 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline
           <span class="lab-status" id="stResumo"></span>
         </div>
         <div class="lab-kpis">
-          <div class="lab-kpi"><span>Base (sem choque)</span><strong id="stBase">R$ 0,00</strong></div>
+          <div class="lab-kpi"><span>Tudo como esperado</span><strong id="stBase">R$ 0,00</strong></div>
           <div class="lab-kpi"><span>Patrimônio estressado</span><strong id="stFinal">R$ 0,00</strong></div>
           <div class="lab-kpi"><span>Impacto do choque</span><strong id="stImpacto">R$ 0,00</strong></div>
           <div class="lab-kpi"><span>Meses suportados no saque</span><strong id="sqDuracao">0 meses</strong></div>
@@ -1375,7 +1380,7 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline
           </div>
           <p class="helper" style="margin:10px 0 0; font-size:0.78rem;">Simulação educacional, sem garantia de retorno. Parte da reserva atual e supõe aporte e taxa constantes, sem impostos nem taxas. A inflação só é descontada com a opção de poder de compra marcada.</p>
           <div class="btn-row">
-            <button type="button" class="btn-fin" onclick="enviarParaLeigos()">Levar aporte para Para Leigos</button>
+            <button type="button" class="btn-fin" onclick="enviarParaLeigos()">Levar aporte para Primeiros Passos</button>
             <button type="button" class="btn-fin sec" onclick="enviarParaExperiente()">Levar aporte para Experiente</button>
           </div>
         </div>
@@ -1388,6 +1393,7 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline
 
         <div class="card">
           <h2>Metas</h2>
+          <p class="note">1. Dê um nome ao sonho. 2. Diga quanto custa e quanto já tem. 3. Escolha o mês em que quer chegar lá. Para saber quanto guardar, divida o que falta pelos meses até o prazo. Exemplo: faltam R$ 1.200 e restam 12 meses, então são R$ 100 por mês.</p>
           <div id="xMetas"></div>
           <div class="x-linha">
             <div><label for="xMetaNome">Nome</label><input id="xMetaNome" type="text" placeholder="Ex.: viagem" /></div>
@@ -1598,7 +1604,7 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline
       const valorReal = totalFinal / Math.pow(1 + inflacaoAa / 100, anosEquiv);
       void taxaAnualEquiv;
       document.getElementById("lTextoReal").textContent = inflacaoAa > 0
-        ? `Em poder de compra de hoje (${meses} meses, descontando ${inflacaoAa}% a.a. de inflação): cerca de ${fmtL(valorReal)}.`
+        ? `Os preços também sobem. Os ${fmtL(totalFinal)} do fim do prazo (${meses} meses) comprariam o mesmo que ${fmtL(valorReal)} compram hoje. Exemplo: um mercado de R$ 500 hoje custaria cerca de ${fmtL(500 * Math.pow(1 + inflacaoAa / 100, anosEquiv))} lá na frente, com inflação (alta geral dos preços) de ${inflacaoAa}% ao ano.`
         : "";
       const choqueL = parseFloat(document.getElementById("lEstresse")?.value) || 0;
       const volL = parseFloat(document.getElementById("lVol")?.value) || 12;
@@ -4377,7 +4383,7 @@ function duas(view,lado){
   const itens=[...host.children];host.appendChild(ws);ws.append(a,b);
   itens.forEach(n=>(n===lado?b:a).appendChild(n));
 }
-const fin=$('viewFinancas'),grupos={"Visão Geral":["Atenção agora","Raio-X","acelerar","Patrimônio líquido","Visão anual"],"Lançamentos":["Planilha de lançamentos","Orçamento","Fechamento","Extrato"],"Dívidas & Metas":["Metas","Quitação"],"Posso Comprar?":["Posso comprar"]};
+const fin=$('viewFinancas'),grupos={"Visão Geral":["Atenção agora","Raio-X","acelerar","Patrimônio líquido","Visão anual"],"Lançamentos":["Planilha de lançamentos","Orçamento","Fechamento","Extrato"],"Dívidas":["Quitação"],"Metas":["Metas"],"Posso Comprar?":["Posso comprar"]};
 const mapa=Object.entries(grupos).map(([g,l])=>[g,l.map(t=>titulo('viewFinancas',t)).filter(Boolean)]);
 const diag=titulo('viewFinancas','Diagnóstico');
 duas('viewLeigos',titulo('viewLeigos','Resumo do futuro'));
@@ -4425,7 +4431,7 @@ document.querySelectorAll('#viewExperiente span').forEach(e=>{if(/^Fontes( \(.*\
 const wf=document.querySelector('#viewFinancas .ws'),bar=document.querySelector('.tabs-fin'),raio=card('viewFinancas','Raio-X');
 if(wf&&bar){wf.before(bar);if(raio)wf.firstElementChild.prepend(raio)}
 document.querySelectorAll('p[role=alert]').forEach(e=>e.remove());
-const f=document.createElement('footer');f.className='rodape';f.textContent='100% offline · dados salvos apenas neste navegador';
+const f=document.createElement('footer');f.className='rodape';f.textContent='Seus dados não são enviados a um servidor nosso';
 document.querySelector('.view').parentElement.appendChild(f);
 })();
 </script>
@@ -4461,6 +4467,68 @@ if(pendente)setTimeout(()=>{
   try{restaurarBackup(JSON.parse(pendente));alert("Dados importados.")}
   catch(e){alert("A importação falhou: "+e.message)}
 },300);
+})();
+</script>
+<style>[hidden]{display:none!important}.escolhas{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+#lgpdBarra{position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--card);border-top:1px solid var(--border);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+dialog.doc{max-width:560px;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:8px}</style>
+<div id="lgpdBarra" hidden>Podemos salvar o que você digitar neste aparelho? Sem isso, tudo some ao fechar. <span class="escolhas"><button type="button" class="lab-btn" data-lgpd="sim">Salvar neste aparelho</button><button type="button" class="lab-btn" data-lgpd="nao">Não salvar</button><button type="button" class="lab-btn" data-doc="priv">Saber mais</button></span></div>
+<dialog class="doc" id="docPriv"><h2>Política de Privacidade</h2>
+<p><b>Responsável:</b> [NOME/RAZÃO SOCIAL], [CNPJ]. <b>Contato do encarregado:</b> [E-MAIL].</p>
+<p><b>Dados:</b> o que você digitar sobre renda, gastos, dívidas, metas e investimentos. <b>Uso:</b> somente fazer os cálculos. <b>Base:</b> seu consentimento para salvar neste aparelho.</p>
+<p><b>Compartilhamento:</b> não enviamos seus dados. O provedor de hospedagem pode registrar seu endereço IP. O botão Copiar link coloca dados dentro do link, e quem o receber consegue vê-los.</p>
+<p><b>Segurança:</b> não há senha nem criptografia. Quem usa este aparelho e navegador pode ver os dados. Arquivos exportados também ficam sem proteção.</p>
+<p><b>Seus direitos (LGPD):</b> ver e copiar (Exportar meus dados), corrigir (editando os campos) e excluir (botão no rodapé). Para outros pedidos, use o contato acima. Você também pode reclamar à ANPD.</p><form method="dialog"><button class="lab-btn">Fechar</button></form></dialog>
+<dialog class="doc" id="docTermos"><h2>Termos de Uso</h2>
+<p>Ferramenta de educação financeira. As simulações são estimativas, não garantem rentabilidade e não são recomendação de investimento.</p>
+<p>Confira taxas e impostos antes de decidir. Você é responsável pelas informações digitadas, pelas cópias de segurança e por suas decisões. Os direitos previstos em lei para o consumidor continuam valendo.</p>
+<p>Fornecedor: [NOME/RAZÃO SOCIAL], [CNPJ], [E-MAIL].</p><form method="dialog"><button class="lab-btn">Fechar</button></form></dialog>
+<script>
+(function(){
+const $=id=>document.getElementById(id), card=(v,t)=>[...document.querySelectorAll("#"+v+" .card")].find(c=>c.querySelector("h2")?.textContent.includes(t));
+const el=(tag,html)=>{const e=document.createElement(tag);e.innerHTML=html;return e};
+const R=v=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+// Privacidade
+const nossa=k=>/^(simulador_|sim_snap_)/.test(k)||k==="extrasDividas"||k==="alocacaoAporte";
+const apagar=()=>Object.keys(localStorage).filter(nossa).forEach(k=>localStorage.removeItem(k));
+if(!localStorage.getItem("lgpd_escolha"))$("lgpdBarra").hidden=false;
+const rod=el("div",'<div class="escolhas" style="justify-content:center"><button type="button" class="lab-btn" data-doc="priv">Privacidade</button><button type="button" class="lab-btn" data-doc="termos">Termos de uso</button><button type="button" class="lab-btn" id="lgpdMudar">Preferências</button><button type="button" class="lab-btn" id="lgpdApagar">Excluir meus dados</button></div>');
+document.querySelector(".rodape").after(rod);
+document.querySelectorAll("[data-doc]").forEach(b=>b.onclick=()=>$(b.dataset.doc==="priv"?"docPriv":"docTermos").showModal());
+document.querySelectorAll("[data-lgpd]").forEach(b=>b.onclick=()=>{
+  if(b.dataset.lgpd==="nao"){if(Object.keys(localStorage).some(nossa)&&!confirm("Isso apaga o que já está salvo neste aparelho. Continuar?"))return;apagar()}
+  localStorage.setItem("lgpd_escolha",b.dataset.lgpd);$("lgpdBarra").hidden=true});
+$("lgpdMudar").onclick=()=>$("lgpdBarra").hidden=false;
+$("lgpdApagar").onclick=()=>{if(confirm("Excluir todos os seus dados deste aparelho? Não dá para desfazer.")){apagar();sessionStorage.clear();history.replaceState(null,"",location.pathname);location.reload()}};
+// Reserva de emergência
+const res=el("div",'<h2>Reserva de emergência</h2><p>É um dinheiro guardado para imprevistos, como perder o emprego, um remédio caro ou o conserto do carro. Com ela, você não precisa fazer dívida.</p><p><b>Quanto guardar:</b> de 3 meses (renda estável) a 12 meses (renda que varia) dos seus gastos.</p><label for="reMeses">Sua situação</label><select id="reMeses"><option value="3">Renda estável (3 meses)</option><option value="6" selected>Intermediária (6 meses)</option><option value="12">Autônomo ou renda variável (12 meses)</option></select><p id="reOut"></p><p class="note">Para começar: junte primeiro 1 mês de gastos, separe um valor assim que receber e deixe o dinheiro onde dê para sacar rápido e com baixo risco.</p>');
+res.className="card";
+const calc=()=>{const n=id=>Number($(id).value)||0,g=n("fFixos")+n("fVariaveis")+n("fDividasParc"),m=n("reMeses"),alvo=g*m,tem=n("fReserva");
+  $("reOut").innerHTML=`Seus gastos por mês: ${R(g)} × ${m} = <b>${R(alvo)}</b>. Você tem ${R(tem)}. ${tem>=alvo?"Sua reserva está completa.":`Faltam ${R(alvo-tem)}. Guardando ${R((alvo-tem)/12)} por mês, chega lá em 1 ano.`}`};
+card("viewFinancas","Raio-X").after(res);
+$("viewFinancas").addEventListener("input",calc);$("reMeses").onchange=calc;calc();
+// Rentabilidade simples
+const c=card("viewLeigos","Rentabilidade"); c.querySelector("h2").textContent="O que você quer simular?";
+const det=el("details","<summary>Ajustar detalhes</summary>");
+const atalhos=[...c.querySelectorAll('button[onclick^="escolher"]')];
+[...c.children].filter(x=>x.tagName!=="H2").forEach(x=>det.appendChild(x));
+const txt={CDB:"No CDB você empresta dinheiro ao banco e ele devolve com juros. O CDI é a taxa de referência. A conta não desconta o Imposto de Renda.",FIIs:"Com FIIs (Fundos de Investimento Imobiliário) você compra uma pequena parte de imóveis ou de títulos ligados a eles. O preço da cota sobe e desce, e você pode perder dinheiro."};
+const escolhas=el("div","");escolhas.className="escolhas";const paineis={};
+Object.keys(txt).forEach(k=>{const p=el("div",`<p>${txt[k]}</p><p class="note">Escolha uma opção:</p><div class="escolhas"></div><p class="res"></p>`);p.hidden=true;
+  atalhos.filter(b=>b.textContent.includes(k==="CDB"?"CDB":"FII")).forEach(b=>{p.querySelector(".escolhas").appendChild(b);b.addEventListener("click",()=>setTimeout(()=>p.querySelector(".res").innerHTML=`Nesta estimativa, seu dinheiro ganharia <b>${$("lKpiGanho").textContent}</b>. É uma simulação, não uma garantia.`))});
+  const b=el("button","Simular "+k);b.type="button";b.className="lab-btn";b.onclick=()=>{Object.values(paineis).forEach(x=>x.hidden=x!==p);p.hidden=false};
+  escolhas.appendChild(b);paineis[k]=p});
+c.append(escolhas,...Object.values(paineis),det);
+})();
+</script>
+<script>
+(function(){
+const det=document.createElement("details");
+det.innerHTML='<summary>Opções avançadas (opcional)</summary><p class="note">Não precisa mexer: os valores já vêm preenchidos como exemplo, sem garantia de rendimento.</p>';
+const campos=[["fRetornoAlvo","Quanto você espera que o investimento renda por ano? (%)"],["fYieldRenda","Para viver de renda: quanto o dinheiro pagaria por ano? (%)"]];
+const primeiro=document.getElementById(campos[0][0]).parentElement;
+primeiro.parentElement.after(det);
+campos.forEach(([id,texto])=>{const caixa=document.getElementById(id).parentElement;const l=caixa.querySelector("label");if(l)l.textContent=texto;det.appendChild(caixa)});
 })();
 </script>
 </body>
