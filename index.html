@@ -4429,5 +4429,39 @@ const f=document.createElement('footer');f.className='rodape';f.textContent='100
 document.querySelector('.view').parentElement.appendChild(f);
 })();
 </script>
+<script id="copiaCompleta">
+(function(){
+const chaveDoApp=k=>/^(simulador_|sim_snap_)/.test(k)||k==="extrasDividas"||k==="alocacaoAporte";
+const h=document.querySelector(".app-header");
+const botao=(t,f)=>{const b=document.createElement("button");b.type="button";b.className="lab-btn";b.textContent=t;b.onclick=f;h.appendChild(b)};
+const arq=document.createElement("input");arq.type="file";arq.accept=".json,application/json";arq.hidden=true;h.appendChild(arq);
+botao("Exportar meus dados",()=>{
+  const storage={};
+  Object.keys(localStorage).filter(chaveDoApp).forEach(k=>storage[k]=localStorage.getItem(k));
+  const dados={tipo:"copia-completa",versao:1,estado:Object.assign(coletarEstadoApp(),{planilha:planilhaLinhas,ultimoMesGerado,extras,planoMensal}),storage};
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(dados)],{type:"application/json"}));
+  a.download="meus-dados-"+hojeISO()+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+});
+botao("Importar meus dados",()=>arq.click());
+arq.onchange=async()=>{
+  const f=arq.files[0];arq.value="";if(!f)return;
+  try{
+    const d=JSON.parse(await f.text());
+    if(d.tipo!=="copia-completa"||!d.estado||!d.storage)throw new Error("formato");
+    if(!confirm("Importar vai substituir os dados atuais deste navegador. Continuar?"))return;
+    Object.keys(localStorage).filter(chaveDoApp).forEach(k=>localStorage.removeItem(k));
+    Object.entries(d.storage).filter(([k])=>chaveDoApp(k)).forEach(([k,v])=>localStorage.setItem(k,v));
+    sessionStorage.setItem("restaurarCopia",JSON.stringify(d.estado));history.replaceState(null,"",location.pathname);location.reload();
+  }catch(e){alert("Não consegui ler este arquivo. Use um gerado pelo botão Exportar meus dados.")}
+};
+// depois de recarregar: grava o que estava salvo e reaplica o que estava na tela
+const pendente=sessionStorage.getItem("restaurarCopia");
+if(pendente)setTimeout(()=>{
+  sessionStorage.removeItem("restaurarCopia");
+  try{restaurarBackup(JSON.parse(pendente));alert("Dados importados.")}
+  catch(e){alert("A importação falhou: "+e.message)}
+},300);
+})();
+</script>
 </body>
 </html>
