@@ -495,6 +495,35 @@ button{background-image:none!important;box-shadow:none!important}
 .ws-side .kpi strong{font-size:1.05rem}
 @media(max-width:900px){.ws{grid-template-columns:1fr}.ws-side{position:static;max-height:none}.app-header{position:static}}
 </style>
+<style id="acabamento">
+.shell{max-width:1312px!important}
+#lPrazoValor,#prazoValor{min-width:64px}
+:root,:root[data-theme="light"]{--bg:#F3F1EC;--surface:#fff;--card:#fff;--border:#E2DFD7;--sub:#F8F7F3;--subb:#E6E3DC;--text:#141413;--muted:#5C5B57;--accent:#0F766E;--primary:#0F766E}
+:root[data-theme="dark"]{--bg:#0E1014;--surface:#161920;--card:#161920;--border:#252A34;--sub:#1C2029;--subb:#2B313D;--text:#F1F3F7;--muted:#949BA8;--accent:#14B8A6;--primary:#14B8A6}
+body{font-variant-numeric:tabular-nums}
+.view,.view .wrap,.app-header,.app,main,.container{max-width:1280px!important;margin-inline:auto}
+.ws{grid-template-columns:minmax(0,58fr) minmax(0,42fr)}
+.kpi,.asset-card,.fundo-card,.cdb-card{background:var(--sub)!important;border:1px solid var(--subb)!important;border-radius:8px!important}
+.kpi{padding:18px 22px!important}
+.kpi span{font-size:11px!important;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.kpi strong{font-size:24px!important;font-weight:600;overflow-wrap:anywhere}
+.ws-side .kpis,.ws-side [class*=grid]{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))!important}
+input[type=range]{-webkit-appearance:none;appearance:none;height:4px;padding:0!important;border:0!important;background:var(--border)!important;border-radius:2px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--surface);border:2px solid var(--accent);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--surface);border:2px solid var(--accent)}
+input[type=checkbox]{-webkit-appearance:none;appearance:none;width:18px!important;height:18px;flex:0 0 18px;padding:0!important;border:1px solid var(--muted)!important;border-radius:4px!important;background:var(--surface);cursor:pointer;display:inline-grid;place-content:center}
+input[type=checkbox]:checked{background:var(--accent)!important;border-color:var(--accent)!important}
+input[type=checkbox]:checked::after{content:"";width:5px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
+input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[onclick^="escolher"],#btnModeloPlanilha,.links a{padding:4px 10px!important;border-radius:999px!important;font-size:.78rem!important;border:1px solid var(--subb)!important;background:var(--sub)!important;color:var(--text)!important;width:auto!important}
+.cat-row{grid-template-columns:1fr auto!important;gap:4px 10px!important}
+.cat-row>:nth-child(1){grid-area:1/1}.cat-row>:nth-child(3){grid-area:1/2;text-align:right}.cat-row>.cat-track{grid-area:2/1/3/3}
+.cat-track{height:6px!important}
+.fonte-repetida{display:none!important}
+.rodape{max-width:1280px;margin:24px auto;padding:0 16px;color:var(--muted);font-size:.8rem;text-align:center}
+@media(max-width:1024px){.ws{grid-template-columns:1fr}.ws-side{position:static;max-height:none}}
+@media(max-width:1024px){.app-header{position:static}.ws-side{top:0}}
+</style>
 </head>
 <body>
   <div class="shell">
@@ -913,7 +942,7 @@ button{background-image:none!important;box-shadow:none!important}
   </div>
 
 
-    <details id="labDetalhes" open><summary>Análise Avançada</summary>
+    <details id="labDetalhes"><summary>Análise Avançada</summary>
     <section class="lab-card" id="labOffline">
       <div class="lab-head">
         <div>
@@ -933,7 +962,7 @@ button{background-image:none!important;box-shadow:none!important}
 
       <!-- Monte Carlo -->
       <div id="lab-mc" class="lab-panel active">
-        <p class="note" style="border-left:3px solid var(--accent);padding-left:10px">🎲 <b>Monte Carlo:</b> é como jogar um dado centenas de vezes. Em alguns futuros o dinheiro cresce muito, em outros pouco. Você vê o caso ruim, o do meio e o bom. A "seed" é o número que faz o dado repetir as mesmas jogadas.</p>
+        <p class="note" style="border-left:3px solid var(--accent);padding-left:10px"><b>Monte Carlo:</b> é como jogar um dado centenas de vezes. Em alguns futuros o dinheiro cresce muito, em outros pouco. Você vê o caso ruim, o do meio e o bom. A "seed" é o número que faz o dado repetir as mesmas jogadas.</p>
         <div class="lab-grid-4">
           <div>
             <label for="mcSeed">Seed (reprodutível)</label>
@@ -967,7 +996,7 @@ button{background-image:none!important;box-shadow:none!important}
 
       <!-- Stress & Saque / FIFO -->
       <div id="lab-stress" class="lab-panel">
-        <p class="note" style="border-left:3px solid var(--accent);padding-left:10px">⛈️ <b>Stress e saque (FIFO):</b> e se cair uma tempestade e os preços despencarem? Aqui você vê se seu cofrinho aguenta. FIFO quer dizer que a primeira moeda que entrou é a primeira que sai.</p>
+        <p class="note" style="border-left:3px solid var(--accent);padding-left:10px"><b>Stress e saque (FIFO):</b> e se cair uma tempestade e os preços despencarem? Aqui você vê se seu cofrinho aguenta. FIFO quer dizer que a primeira moeda que entrou é a primeira que sai.</p>
         <div class="lab-grid-4">
           <div>
             <label for="stPreset">Cenário de estresse</label>
@@ -1021,7 +1050,7 @@ button{background-image:none!important;box-shadow:none!important}
 
       <!-- Meta Reversa & Rebalanceamento -->
       <div id="lab-meta" class="lab-panel">
-        <p class="note" style="border-left:3px solid var(--accent);padding-left:10px">🎯 <b>Meta reversa e rebalanceamento:</b> você diz o brinquedo que quer e quando, e a conta mostra quanto guardar por mês. Rebalancear é arrumar as caixas quando uma ficou cheia demais.</p>
+        <p class="note" style="border-left:3px solid var(--accent);padding-left:10px"><b>Meta reversa e rebalanceamento:</b> você diz o brinquedo que quer e quando, e a conta mostra quanto guardar por mês. Rebalancear é arrumar as caixas quando uma ficou cheia demais.</p>
         <div class="lab-grid-3">
           <div>
             <label for="metaAlvo">Valor alvo (R$)</label>
@@ -1050,7 +1079,7 @@ button{background-image:none!important;box-shadow:none!important}
 
       <!-- Atribuição & Alertas -->
       <div id="lab-attr" class="lab-panel">
-        <p class="note" style="border-left:3px solid var(--accent);padding-left:10px">🔍 <b>Atribuição e alertas:</b> mostra de onde veio cada pedaço do bolo (o que você guardou e o que rendeu) e avisa se algo parece estranho.</p>
+        <p class="note" style="border-left:3px solid var(--accent);padding-left:10px"><b>Atribuição e alertas:</b> mostra de onde veio cada pedaço do bolo (o que você guardou e o que rendeu) e avisa se algo parece estranho.</p>
         <div class="lab-kpis">
           <div class="lab-kpi"><span>Aportes (bolso)</span><strong id="atBolso">R$ 0,00</strong></div>
           <div class="lab-kpi"><span>Juros / Valorização</span><strong id="atJuros">R$ 0,00</strong></div>
@@ -1063,7 +1092,7 @@ button{background-image:none!important;box-shadow:none!important}
 
       <!-- Diff A/B, CSV, JSON & URL -->
       <div id="lab-io" class="lab-panel">
-        <p class="note" style="border-left:3px solid var(--accent);padding-left:10px">⚖️ <b>Comparar A/B e salvar:</b> são dois caminhos para a escola, e você vê qual chega melhor. Também dá para guardar sua lição (CSV, JSON ou link) e abrir depois.</p>
+        <p class="note" style="border-left:3px solid var(--accent);padding-left:10px"><b>Comparar A/B e salvar:</b> são dois caminhos para a escola, e você vê qual chega melhor. Também dá para guardar sua lição (CSV, JSON ou link) e abrir depois.</p>
         <div class="lab-actions">
           <button type="button" class="lab-btn" onclick="salvarSnapshot('A')">Salvar Snapshot A</button>
           <button type="button" class="lab-btn" onclick="salvarSnapshot('B')">Salvar Snapshot B</button>
@@ -4383,6 +4412,21 @@ function sincronizar(){
 }
 renderPlanilhaGastos=function(){original.apply(this,arguments);sincronizar()};
 sincronizar();
+})();
+</script>
+<script>
+(function(){
+const card=(v,t)=>[...document.querySelectorAll('#'+v+' .card')].find(c=>c.querySelector('h2')?.textContent.includes(t));
+const fontes=card('viewLeigos','Onde conferir'),wl=document.querySelector('#viewLeigos .ws');
+if(fontes&&wl)wl.after(fontes);
+const det=document.getElementById('labDetalhes'),we=document.querySelector('#viewExperiente .ws');
+if(det&&we)we.after(det);
+document.querySelectorAll('#viewExperiente span').forEach(e=>{if(/^Fontes( \(.*\))?:$/.test(e.textContent.trim()))e.parentElement.classList.add('fonte-repetida')});
+const wf=document.querySelector('#viewFinancas .ws'),bar=document.querySelector('.tabs-fin'),raio=card('viewFinancas','Raio-X');
+if(wf&&bar){wf.before(bar);if(raio)wf.firstElementChild.prepend(raio)}
+document.querySelectorAll('p[role=alert]').forEach(e=>e.remove());
+const f=document.createElement('footer');f.className='rodape';f.textContent='100% offline · dados salvos apenas neste navegador';
+document.querySelector('.view').parentElement.appendChild(f);
 })();
 </script>
 </body>
