@@ -4531,5 +4531,74 @@ primeiro.parentElement.after(det);
 campos.forEach(([id,texto])=>{const caixa=document.getElementById(id).parentElement;const l=caixa.querySelector("label");if(l)l.textContent=texto;det.appendChild(caixa)});
 })();
 </script>
+<style>
+#tourFoco{position:fixed;z-index:1000;border:2px solid var(--accent);border-radius:8px;box-shadow:0 0 0 9999px rgba(0,0,0,.6);pointer-events:none}
+#tour{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent}
+#tour::backdrop{background:transparent}
+#tourCaixa{position:fixed;z-index:1001;left:50%;transform:translateX(-50%);width:min(420px,calc(100% - 24px));background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:16px}
+#tourCaixa div{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+</style>
+<dialog id="tour" aria-labelledby="tourTitulo"><div id="tourFoco"></div><div id="tourCaixa"><h2 id="tourTitulo"></h2><p id="tourTexto"></p><p class="note" id="tourPasso"></p>
+<div><button type="button" class="lab-btn" id="tourSair">Pular tour</button><button type="button" class="lab-btn" id="tourVoltar">Voltar</button><button type="button" class="lab-btn" id="tourProximo">Próximo</button></div></div></dialog>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+// Cada passo: [modo, seletor, título, texto]. No futuro, esta lista pode vir do backend.
+const card=(v,t)=>()=>[...document.querySelectorAll("#"+v+" .card")].find(c=>c.querySelector("h2")?.textContent.includes(t));
+const aba=nome=>()=>[...document.querySelectorAll(".tabs-fin button")].find(x=>x.textContent===nome)?.click();
+const F="viewFinancas",L="viewLeigos",E="viewExperiente";
+// Cada passo: [modo, alvo, título, texto, preparo]
+const passos=[
+ [null,".app-header","Boas-vindas","Aqui em cima você troca de área, muda o tema, oculta valores e revê este tour."],
+ ["financas",".tabs-fin","Minhas Finanças","As abas separam lançamentos, dívidas, metas e compras.",aba("Visão Geral")],
+ ["financas","#fRenda","Sua renda","O Raio-X mostra quanto entra e sai. Com lançamentos no mês, os valores vêm da planilha.",aba("Visão Geral")],
+ ["financas",card(F,"Reserva de emergência"),"Reserva de emergência","Veja quanto guardar para imprevistos e quanto falta.",aba("Visão Geral")],
+ ["financas",card(F,"Planilha"),"Lançamentos","Registre cada receita e gasto. Exemplo: aluguel, mercado, salário.",aba("Lançamentos")],
+ ["financas",card(F,"Quitação"),"Dívidas","Cadastre suas dívidas e compare duas ordens de pagamento.",aba("Dívidas")],
+ ["financas",card(F,"Metas"),"Metas","Diga o objetivo, o valor e o prazo, e acompanhe o progresso.",aba("Metas")],
+ ["financas",card(F,"Posso comprar"),"Posso comprar?","Compare pagar à vista com parcelar antes de decidir.",aba("Posso Comprar?")],
+ ["leigos","#viewLeigos .escolhas","Primeiros Passos","Escolha simular CDB ou FIIs. São estimativas, não garantias."],
+ ["leigos",card(L,"mudarem"),"E se mudar?","Veja o que acontece se o dinheiro render menos."],
+ ["experiente","#inicial","Experiente","Informe quanto já tem, quanto guarda por mês e o prazo."],
+ ["experiente","#aloc_acoes","Divida seu aporte","Os controles repartem o valor mensal entre ações e FIIs, fundos e CDBs."],
+ ["experiente","#labDetalhes > summary","Análise Avançada","Abra para testar cenários ruins e comparar carteiras."],
+ [null,".app-header","Guarde seus dados","Use Exportar meus dados para fazer uma cópia e Importar para recuperá-la."],
+ [null,".rodape","Privacidade","No rodapé ficam a política, as preferências e a exclusão dos dados."]
+];
+const achar=()=>{const a=passos[i][1];return (typeof a==="function"?a():document.querySelector(a))||document.querySelector(".app-header")};
+let i=0,modoAntes;
+const dlg=$("tour");
+function posicionar(){
+  const alvo=achar();
+  alvo.scrollIntoView({block:"center",behavior:"instant"});
+  const r=alvo.getBoundingClientRect(),f=$("tourFoco").style,c=$("tourCaixa").style;
+  const topo=Math.max(4,r.top-4),alt=Math.min(r.height+8,innerHeight*.45);
+  Object.assign(f,{left:Math.max(2,r.left-4)+"px",top:topo+"px",width:Math.min(r.width+8,innerWidth-4)+"px",height:alt+"px"});
+  // caixa na metade oposta ao destaque
+  const embaixo=topo+alt/2<innerHeight/2;c.bottom=embaixo?"12px":"auto";c.top=embaixo?"auto":"12px";
+}
+function mostrar(){
+  const [modo,,titulo,texto,preparo]=passos[i];if(modo)setModoApp(modo);preparo?.();
+  $("tourTitulo").textContent=titulo;$("tourTexto").textContent=texto;$("tourPasso").textContent=`Passo ${i+1} de ${passos.length}`;
+  $("tourVoltar").disabled=i===0;$("tourProximo").textContent=i===passos.length-1?"Concluir":"Próximo";
+  requestAnimationFrame(posicionar);
+}
+function iniciar(){
+  modoAntes=["financas","leigos","experiente"].find(m=>$("view"+m[0].toUpperCase()+m.slice(1))?.classList.contains("active"));
+  i=0;dlg.showModal();mostrar();$("tourProximo").focus();
+}
+$("tourProximo").onclick=()=>{if(i<passos.length-1){i++;mostrar()}else dlg.close()};
+$("tourVoltar").onclick=()=>{i--;mostrar()};
+$("tourSair").onclick=()=>dlg.close();
+dlg.addEventListener("close",()=>{aba("Visão Geral")();if(modoAntes)setModoApp(modoAntes);scrollTo(0,0);});
+addEventListener("resize",()=>dlg.open&&posicionar());
+const b=document.createElement("button");b.type="button";b.className="lab-btn";b.textContent="Ver tour";b.onclick=iniciar;document.querySelector(".app-header").appendChild(b);
+// abre na chegada; se a janela inicial estiver aberta, espera ela fechar
+addEventListener("load",()=>setTimeout(()=>{
+  setModoApp("financas");aba("Visão Geral")();scrollTo(0,0);
+  const ob=$("onboarding");ob?.open?ob.addEventListener("close",()=>setTimeout(iniciar,100),{once:true}):iniciar();
+},500));
+})();
+</script>
 </body>
 </html>
